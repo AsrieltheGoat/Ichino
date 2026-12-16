@@ -166,11 +166,6 @@ class _SongsPageState extends State<SongsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('解锁设置', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text(
-                      '三种物品类型，分别写入 userItemList',
-                      style: theme.textTheme.bodySmall,
-                    ),
                   ],
                 ),
               ),
@@ -180,9 +175,7 @@ class _SongsPageState extends State<SongsPage> {
           _modeTile(
             context,
             icon: Icons.lock_open_rounded,
-            label: '本体 / 隐藏曲解锁',
-            code: 'itemKind 5',
-            description: '解锁歌曲本体与隐藏曲，写入 ItemKind.Music',
+            label: '本体 / 隐藏曲',
             value: _base,
             owned: ownedBase.length,
             onChanged: (value) => setState(() => _base = value),
@@ -192,8 +185,6 @@ class _SongsPageState extends State<SongsPage> {
             context,
             icon: Icons.workspace_premium_rounded,
             label: 'Master 难度',
-            code: 'itemKind 6',
-            description: '写入 ItemKind.MusicMas',
             value: _master,
             owned: ownedMaster.length,
             onChanged: (value) => setState(() => _master = value),
@@ -203,8 +194,6 @@ class _SongsPageState extends State<SongsPage> {
             context,
             icon: Icons.auto_awesome_rounded,
             label: 'Re:Master 难度',
-            code: 'itemKind 7',
-            description: '写入 ItemKind.MusicRem',
             value: _remaster,
             owned: ownedRemaster.length,
             onChanged: (value) => setState(() => _remaster = value),
@@ -219,7 +208,7 @@ class _SongsPageState extends State<SongsPage> {
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
               labelText: '自定义歌曲 ID',
-              helperText: '可添加 mapping 之外或榜单暂未收录的歌曲 ID',
+              helperText: '可填写 mapping 未收录的歌曲 ID',
             ),
           ),
           const SizedBox(height: 8),
@@ -248,7 +237,7 @@ class _SongsPageState extends State<SongsPage> {
                 const SizedBox(height: 4),
                 Text(
                   _selected.isEmpty
-                      ? '在右侧歌曲库勾选歌曲，或在上方添加自定义 ID。'
+                      ? '从右侧歌曲库勾选，或在上方填写自定义 ID。'
                       : _selected.take(6).map((id) => _songName(id)).join('、') +
                             (_selected.length > 6 ? ' 等' : ''),
                   style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
@@ -269,7 +258,7 @@ class _SongsPageState extends State<SongsPage> {
           ),
           const SizedBox(height: 10),
           Text(
-            '解锁只写入 itemKind 5 / 6 / 7 的 userItemList；歌曲成绩不在此页修改。',
+            '只解锁歌曲，不修改成绩。',
             style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
           ),
         ],
@@ -286,8 +275,6 @@ class _SongsPageState extends State<SongsPage> {
     BuildContext context, {
     required IconData icon,
     required String label,
-    required String code,
-    required String description,
     required bool value,
     required int owned,
     required ValueChanged<bool> onChanged,
@@ -315,9 +302,7 @@ class _SongsPageState extends State<SongsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('$label · $code', style: theme.textTheme.titleSmall),
-                const SizedBox(height: 2),
-                Text(description, style: theme.textTheme.bodySmall),
+                Text(label, style: theme.textTheme.titleSmall),
                 if (owned > 0) ...<Widget>[
                   const SizedBox(height: 2),
                   Text('账号已持有 $owned 条', style: theme.textTheme.labelSmall),

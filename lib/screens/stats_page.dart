@@ -137,7 +137,7 @@ class _StatsPageState extends State<StatsPage> {
     final picked = await showSearchPicker<SongInfo>(
       context,
       title: '选择要删除成绩的歌曲',
-      subtitle: '成绩删除会发送 achievement=0 且标记 newRecord 的 UserPlaylog',
+      subtitle: '来自 A000 mapping',
       items: mapping.songs,
       labelOf: (song) => song.name,
       subtitleOf: (song) => '#${song.id} · ${song.artist} · ${song.genre}',
@@ -162,15 +162,15 @@ class _StatsPageState extends State<StatsPage> {
     }
     final existing = _findScore(songId);
     if (existing == null) {
-      await showErrorSnack(context, '当前难度没有找到成绩记录，未发送请求', controller);
+      await showErrorSnack(context, '当前难度没有成绩记录', controller);
       return;
     }
     final songName = controller.mapping?.songById(songId)?.name ?? '#$songId';
     final confirmed = await showIchinoConfirm(
       context,
       title: '删除「$songName」${_difficultyName(_level)} 成绩？',
-      body: '将发送一条 achievement=0 的 UserPlaylog，并设置 isAchieveNewRecord=true 与 isDeluxscoreNewRecord=true（newBest），同时把对应 userMusicDetailList 的 achievement、deluxscoreMax、comboStatus、syncStatus、scoreRank 置零。此操作不可撤销。',
-      confirmLabel: '发送 0 分并标记 newBest',
+      body: '将删除该歌曲当前难度的成绩记录，并清空对应成绩标记。此操作不可撤销。',
+      confirmLabel: '删除成绩',
       destructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -255,11 +255,6 @@ class _StatsPageState extends State<StatsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('Rating 修改', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text(
-                      'userData.playerRating 与 userRating 双通道',
-                      style: theme.textTheme.bodySmall,
-                    ),
                   ],
                 ),
               ),
@@ -269,7 +264,7 @@ class _StatsPageState extends State<StatsPage> {
           Text(
             snapshot == null
                 ? '同步账号数据后可读取当前 Rating。'
-                : '当前：玩家 Rating ${snapshot.playerRating} · 预览 Rating ${snapshot.previewRating}（来自 userRatingList[0].rating）',
+                : '当前玩家 Rating ${snapshot.playerRating} · 预览 Rating ${snapshot.previewRating}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
               height: 1.5,
@@ -283,12 +278,11 @@ class _StatsPageState extends State<StatsPage> {
               FilteringTextInputFormatter.digitsOnly,
             ],
             decoration: InputDecoration(
-              labelText: '玩家 Rating（playerRating）',
+              labelText: '玩家 Rating',
               hintText: snapshot == null
                   ? '例如 15000'
                   : '当前 ${snapshot.playerRating}',
-              helperText:
-                  '留空表示不改；写入 userData.playerRating（高于旧值时同步 highestRating）',
+              helperText: '留空表示不改',
             ),
           ),
           const SizedBox(height: 12),
@@ -299,12 +293,11 @@ class _StatsPageState extends State<StatsPage> {
               FilteringTextInputFormatter.digitsOnly,
             ],
             decoration: InputDecoration(
-              labelText: '预览 Rating（userRatingList[0].rating）',
+              labelText: '预览 Rating',
               hintText: snapshot == null
                   ? '例如 15000'
                   : '当前 ${snapshot.previewRating}',
-              helperText:
-                  '留空表示不改；修改 UpsertUserAll 里的 userRating 以达到 Preview Rating 效果',
+              helperText: '留空表示不改',
             ),
           ),
           const SizedBox(height: 16),
@@ -315,7 +308,7 @@ class _StatsPageState extends State<StatsPage> {
           ),
           const SizedBox(height: 10),
           Text(
-            '两项可单独或同时填写；值范围 0 – 9,999,999。每次写入前仍会经过票据守卫与 60 秒规则。',
+            '可只填一项；范围 0–9,999,999。',
             style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
           ),
         ],
@@ -350,11 +343,6 @@ class _StatsPageState extends State<StatsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('自定义舞里程', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text(
-                      '写入 userData.point 与 totalPoint',
-                      style: theme.textTheme.bodySmall,
-                    ),
                   ],
                 ),
               ),
@@ -384,7 +372,7 @@ class _StatsPageState extends State<StatsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('累计 totalPoint', style: theme.textTheme.labelMedium),
+                      Text('累计里程', style: theme.textTheme.labelMedium),
                       const SizedBox(height: 4),
                       Text(currentTotal, style: theme.textTheme.headlineSmall),
                     ],
@@ -401,10 +389,10 @@ class _StatsPageState extends State<StatsPage> {
               FilteringTextInputFormatter.allow(RegExp(r'[0-9-]')),
             ],
             decoration: InputDecoration(
-              labelText: '舞里程数值（point & totalPoint）',
+              labelText: '舞里程',
               hintText: snapshot == null ? '例如 99999' : '当前 ${snapshot.point}',
               helperText:
-                  '范围 ${IchinoDefaults.int32Min} 到 ${IchinoDefaults.int32Max}（32 位有符号整数上下限）',
+                  '范围 ${IchinoDefaults.int32Min} 到 ${IchinoDefaults.int32Max}',
             ),
           ),
           const SizedBox(height: 16),
@@ -416,11 +404,6 @@ class _StatsPageState extends State<StatsPage> {
             onPressed: allowWrite ? _applyMileage : null,
             icon: const Icon(Icons.explore_rounded, size: 20),
             label: Text(controller.busyWrite ? '写入中…' : '设置舞里程'),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            '该字段按 32 位有符号整数校验：下限 -2147483648，上限 2147483647；用于测试服务端与客户端边界。',
-            style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
           ),
         ],
       ),
@@ -457,17 +440,12 @@ class _StatsPageState extends State<StatsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('删除歌曲成绩', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text(
-                      '发送 0 分 UserPlaylog + newBest 标记',
-                      style: theme.textTheme.bodySmall,
-                    ),
                   ],
                 ),
               ),
               PillTag(
                 icon: Icons.warning_amber_rounded,
-                label: '仅删除 · 不可自定义成绩',
+                label: '不可撤销',
                 foreground: scheme.onErrorContainer,
                 background: scheme.errorContainer,
               ),
@@ -540,8 +518,8 @@ class _StatsPageState extends State<StatsPage> {
                       });
                     },
                     decoration: const InputDecoration(
-                      labelText: '或填写自定义歌曲 ID',
-                      helperText: '填写后优先于选歌；成绩记录需在当前快照中存在',
+                      labelText: '自定义歌曲 ID',
+                      helperText: '填写后优先使用此 ID',
                     ),
                   ),
                 ],
@@ -590,7 +568,7 @@ class _StatsPageState extends State<StatsPage> {
                             Expanded(
                               child: Text(
                                 hasScore
-                                    ? '找到成绩：achievement $achievementText'
+                                    ? '当前成绩：$achievementText'
                                     : (snapshot == null
                                           ? '请先同步账号数据'
                                           : '当前难度没有成绩记录'),
@@ -602,7 +580,7 @@ class _StatsPageState extends State<StatsPage> {
                         if (hasScore) ...<Widget>[
                           const SizedBox(height: 6),
                           Text(
-                            '发送后该记录会被清零，同时发送一条 0 分 Playlog（isAchieveNewRecord=true、isDeluxscoreNewRecord=true，即 newBest）。',
+                            '发送后会清空该难度成绩，并记录一条 0 分成绩。',
                             style: theme.textTheme.bodySmall?.copyWith(
                               height: 1.5,
                             ),
@@ -634,27 +612,17 @@ class _StatsPageState extends State<StatsPage> {
             },
           ),
           const SizedBox(height: 18),
-          Row(
-            children: <Widget>[
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: scheme.error,
-                  foregroundColor: scheme.onError,
-                ),
-                onPressed: allowWrite && hasScore ? _deleteScore : null,
-                icon: const Icon(Icons.delete_forever_rounded, size: 20),
-                label: Text(
-                  controller.busyWrite ? '写入中…' : '发送 0 分并设置为 newBest',
-                ),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '按钮只在快照里确实存在该歌曲 / 难度成绩时可用。',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ),
-            ],
+              onPressed: allowWrite && hasScore ? _deleteScore : null,
+              icon: const Icon(Icons.delete_forever_rounded, size: 20),
+              label: Text(controller.busyWrite ? '写入中…' : '删除成绩'),
+            ),
           ),
         ],
       ),

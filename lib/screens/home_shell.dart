@@ -525,7 +525,7 @@ class _SideStatus extends StatelessWidget {
         : !active
         ? '未登录'
         : cooling
-        ? '冷却中 · ${formatCountdown(controller.cooldownRemaining)}'
+        ? '写入冷却 · ${formatCountdown(controller.cooldownRemaining)}'
         : controller.ticketBlocked
         ? '在线 · 票据拦截'
         : '在线 · 可以发包';

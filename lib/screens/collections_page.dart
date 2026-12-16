@@ -172,11 +172,6 @@ class _CollectionsPageState extends State<CollectionsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('发放收藏品', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text(
-                      '选择分类 → 筛选条目 → 自定义数量',
-                      style: theme.textTheme.bodySmall,
-                    ),
                   ],
                 ),
               ),
@@ -224,7 +219,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '尚未选择${_kindLabel(_kind)} · 使用下方按钮从 mapping 挑选',
+                          '尚未选择${_kindLabel(_kind)}',
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
@@ -303,26 +298,17 @@ class _CollectionsPageState extends State<CollectionsPage> {
             },
             decoration: const InputDecoration(
               labelText: '自定义 ID（可留空）',
-              helperText: '填写后优先于 mapping 选择，可输入尚未收录进 A000 的条目 ID',
+              helperText: '填写后优先使用此 ID',
             ),
           ),
           const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
-                child: QuantityStepper(
-                  controller: _quantity,
-                  label: '发放数量（累加到 stock）',
-                ),
-              ),
-              const SizedBox(width: 12),
-              FilledButton.icon(
-                onPressed: canIssue ? _send : null,
-                icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                label: Text(controller.busyWrite ? '写入中…' : '发送收藏品'),
-              ),
-            ],
+          ResponsiveActionRow(
+            first: QuantityStepper(controller: _quantity, label: '发放数量'),
+            action: FilledButton.icon(
+              onPressed: canIssue ? _send : null,
+              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              label: Text(controller.busyWrite ? '写入中…' : '发送'),
+            ),
           ),
         ],
       ),
@@ -355,7 +341,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
               const SizedBox(height: 14),
               if (snapshot == null)
                 Text(
-                  '登录并同步账号数据后，这里会显示已持有的收藏品数量。',
+                  '同步账号数据后显示已持有数量。',
                   style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
                 )
               else

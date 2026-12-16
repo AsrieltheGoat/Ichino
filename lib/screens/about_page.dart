@@ -22,9 +22,9 @@ class AboutPage extends StatelessWidget {
 
   Future<void> _showLicenseSummary(BuildContext context) {
     const bullets = <String>[
-      '你可以出于任何目的运行本程序，无需支付费用。',
-      '你可以阅读、研究并修改本程序的源代码。',
-      '你可以重新分发原版或修改后的版本。',
+      '可以出于任何目的运行本程序，无需付费。',
+      '可以阅读、研究并修改源代码。',
+      '可以重新分发原版或修改后的版本。',
       '分发衍生作品时，必须以 GPL-3.0 开放对应源代码，并保留版权与许可声明。',
       '本软件按“现状”提供，不附带任何明示或暗示的担保。',
     ];
@@ -44,7 +44,7 @@ class AboutPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    '本项目完全免费且开源，遵守 GPL 3 协议（GNU General Public License v3.0）。',
+                    '本项目采用 GPL-3.0 许可。',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       height: 1.6,
@@ -82,7 +82,7 @@ class AboutPage extends StatelessWidget {
                     ),
                   const SizedBox(height: 6),
                   Text(
-                    '完整法律文本以项目根目录 LICENSE 文件及 GNU 官方页面为准：',
+                    '完整文本以 LICENSE 和 GNU 官方页面为准：',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                       height: 1.5,
@@ -334,17 +334,13 @@ class _OpenSourceCard extends StatelessWidget {
           _NoticeBox(
             icon: Icons.volunteer_activism_rounded,
             text:
-                '本项目完全免费且开源，遵守 GPL 3 协议（GNU General Public License v3.0）。'
-                '你可以自由使用、学习、修改与分发本软件，无需支付任何费用。',
+                '本项目完全免费且开源，采用 GPL-3.0 许可。'
+                '你可以使用、研究、修改和分发。',
             background: scheme.primaryContainer.withValues(alpha: 0.55),
             foreground: scheme.onPrimaryContainer,
           ),
           const SizedBox(height: 18),
-          const _AboutRow(
-            label: '许可证',
-            value: 'GPL-3.0（GNU General Public License v3.0）',
-          ),
-          const _AboutRow(label: '免费声明', value: '完全免费且开源，不存在付费版本或收费解锁。'),
+          const _AboutRow(label: '许可证', value: 'GPL-3.0'),
           const _AboutRow(
             label: '再分发',
             value: '分发本软件或衍生作品时，须遵守 GPL-3.0 条款，提供对应源代码并保留相同许可。',
@@ -407,8 +403,8 @@ class _ResourcesCard extends StatelessWidget {
           _NoticeBox(
             icon: Icons.favorite_rounded,
             text:
-                '本项目使用了来自落雪查分器的资源，包括玩家头像与歌曲别名数据。'
-                '感谢落雪查分器为本项目提供的资源与 API 支持！',
+                '玩家头像与歌曲别名数据来自落雪查分器，'
+                '感谢其资源与 API 支持。',
             background: scheme.secondaryContainer.withValues(alpha: 0.55),
             foreground: scheme.onSecondaryContainer,
           ),
@@ -416,7 +412,7 @@ class _ResourcesCard extends StatelessWidget {
           _ResourceTile(
             icon: Icons.account_circle_rounded,
             title: '玩家头像',
-            subtitle: '根据 userData.iconId 加载机台玩家头像',
+            subtitle: '按账号的图标 ID 加载',
             url: AboutPage.iconResourceUrl,
             tooltip: '复制头像资源地址',
             onCopy: () => onCopy(AboutPage.iconResourceUrl, '头像资源地址'),
@@ -425,7 +421,7 @@ class _ResourcesCard extends StatelessWidget {
           _ResourceTile(
             icon: Icons.library_music_rounded,
             title: '歌曲别名',
-            subtitle: '歌曲搜索时拉取别名列表并缓存到本地',
+            subtitle: '搜索时读取，并缓存到本地',
             url: AboutPage.aliasEndpoint,
             tooltip: '复制歌曲别名接口地址',
             onCopy: () => onCopy(AboutPage.aliasEndpoint, '歌曲别名接口地址'),
@@ -451,7 +447,7 @@ class _ResourcesCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            '落雪查分器相关资源与数据服务的权利归其作者及落雪查分器所有，本项目仅作引用与致谢。',
+            '相关资源权利归落雪查分器及其作者所有。',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
               height: 1.55,

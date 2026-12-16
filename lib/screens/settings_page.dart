@@ -200,7 +200,7 @@ class _SettingsPageState extends State<SettingsPage> {
           context,
           icon: Icons.hub_rounded,
           title: '服务器与传输加密',
-          subtitle: 'URL 会按客户端规则拼接 md5(API + "MaimaiChn" + ObfuscateParam)。',
+          subtitle: '请求 URL 按客户端规则生成。',
           children: <Widget>[
             _field(
               'server',
@@ -222,11 +222,7 @@ class _SettingsPageState extends State<SettingsPage> {
               onToggle: () => setState(() => _obscureIv = !_obscureIv),
             ),
             _field('obf', 'ObfuscateParam'),
-            _field(
-              'header',
-              'DefaultHttpHeaderEncryption',
-              helper: '由 Mai-Encoding 请求头发送',
-            ),
+            _field('header', 'DefaultHttpHeaderEncryption'),
           ],
         ),
         const SizedBox(height: 18),
@@ -234,14 +230,14 @@ class _SettingsPageState extends State<SettingsPage> {
           context,
           icon: Icons.badge_rounded,
           title: '机台与地区',
-          subtitle: 'clientId 即 Keychip 短码；地区、店铺与 token。',
+          subtitle: '机台标识、地区、店铺与 token。',
           children: <Widget>[
             _field('clientId', 'clientId（Keychip 短码）'),
             _field('regionId', 'regionId', keyboard: TextInputType.number),
             _field('regionName', 'regionName'),
             _field('placeId', 'placeId', keyboard: TextInputType.number),
             _field('placeName', 'placeName'),
-            _field('token', 'token', helper: '可留空；PowerOn / 退出返回的 token 会写回这里'),
+            _field('token', 'token', helper: '可留空，退出或 PowerOn 返回时会更新'),
             _field(
               'genericFlag',
               'genericFlag',
@@ -268,7 +264,7 @@ class _SettingsPageState extends State<SettingsPage> {
           context,
           icon: Icons.rocket_launch_rounded,
           title: 'PowerOn 地区信息',
-          subtitle: '按 eaquira 的 net/initialize 协议，按需手动请求：返回地区 id、地区名、地区信息，并使用 clientId 作为 client_id；不会随登录自动发送。',
+          subtitle: '手动获取地区和店铺信息，不会随登录发送。',
           children: <Widget>[
             _field(
               'poUrl',
@@ -277,7 +273,6 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             _field('poGame', 'title_id', helper: 'SDGB'),
             _field('poVer', 'title_ver'),
-            const Text('client_id 使用机台设置里的 clientId'),
             Align(
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
@@ -305,7 +300,7 @@ class _SettingsPageState extends State<SettingsPage> {
           context,
           icon: Icons.palette_rounded,
           title: '外观',
-          subtitle: 'Material 3 Expressive 主题，可在浅色与深色间切换。',
+          subtitle: '选择浅色、深色或跟随系统。',
           children: <Widget>[
             Wrap(
               spacing: 10,

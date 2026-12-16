@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:ichino/models/account_preview.dart';
+import 'package:ichino/models/account_snapshot.dart';
 import 'package:ichino/models/app_config.dart';
 import 'package:ichino/services/aime_login_client.dart';
 import 'package:ichino/services/game_client.dart';
 import 'package:ichino/services/ichino_cipher.dart';
+import 'package:ichino/services/mai_repository.dart';
 import 'package:ichino/state/app_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -94,12 +96,52 @@ class _FakeGameClient extends GameClient {
   }
 }
 
+AccountSnapshot _testSnapshot() => AccountSnapshot(
+  userAll: <String, dynamic>{
+    'userData': <dynamic>[
+      <String, dynamic>{
+        'userId': 123456789,
+        'userName': '测试玩家',
+        'iconId': 321,
+        'playerRating': 15000,
+        'playCount': 8,
+        'currentPlayCount': 2,
+      },
+    ],
+    'userRatingList': <dynamic>[
+      <String, dynamic>{'rating': 15000},
+    ],
+    'userItemList': <dynamic>[],
+    'userMusicDetailList': <dynamic>[],
+  },
+  warnings: const <String>[],
+  refreshedAt: DateTime(2026, 1, 1),
+);
+
+class _FakeRepository extends MaiRepository {
+  _FakeRepository(this.snapshot) : super(GameClient());
+
+  AccountSnapshot snapshot;
+  int fetchCalls = 0;
+
+  @override
+  Future<AccountSnapshot> fetchSnapshot(AppConfig config) async {
+    fetchCalls++;
+    return snapshot;
+  }
+}
+
 Future<AppController> _boot({
   required _FakeAimeClient aime,
   required _FakeGameClient game,
+  _FakeRepository? repository,
 }) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
-  final controller = AppController(gameClient: game, aimeClient: aime);
+  final controller = AppController(
+    gameClient: game,
+    aimeClient: aime,
+    repository: repository ?? _FakeRepository(_testSnapshot()),
+  );
   await controller.init();
   await controller.updateConfig(_config());
   return controller;
@@ -250,24 +292,44 @@ void main() {
     },
   );
 
-  test('normal QR login calls Preview then UserLoginApi', () async {
-    final aime = _FakeAimeClient();
-    final game = _FakeGameClient();
-    final controller = await _boot(aime: aime, game: game);
-    addTearDown(controller.dispose);
+  test(
+    'normal QR login calls Preview then UserLoginApi and syncs immediately',
+    () async {
+      final aime = _FakeAimeClient();
+      final game = _FakeGameClient();
+      final repository = _FakeRepository(_testSnapshot());
+      final controller = await _boot(
+        aime: aime,
+        game: game,
+        repository: repository,
+      );
+      addTearDown(controller.dispose);
 
-    final ok = await controller.loginWithQr(_qr);
+      final ok = await controller.loginWithQr(_qr);
 
-    expect(ok, isTrue);
-    expect(game.calls, <String>['GetUserPreviewApi', 'UserLoginApi']);
-    expect(controller.isLoggedIn, isTrue);
-    expect(controller.isPreviewOnly, isFalse);
-    expect(controller.inCooldown, isTrue);
-    expect(controller.session?.userId, 123456789);
-    expect(controller.session?.token, 'aime-token');
-    expect(game.lastLoginConfig?.accessCode, '');
-    expect(game.lastLoginConfig?.token, 'aime-token');
-  });
+      expect(ok, isTrue);
+      expect(game.calls, <String>['GetUserPreviewApi', 'UserLoginApi']);
+      expect(controller.isLoggedIn, isTrue);
+      expect(controller.isPreviewOnly, isFalse);
+      expect(controller.inCooldown, isTrue);
+      expect(controller.session?.userId, 123456789);
+      expect(controller.session?.token, 'aime-token');
+      expect(game.lastLoginConfig?.accessCode, '');
+      expect(game.lastLoginConfig?.token, 'aime-token');
+
+      // 登录后立即拉取账号数据，头像与玩家信息无需等待冷却结束。
+      expect(repository.fetchCalls, 1);
+      expect(controller.snapshot, isNotNull);
+      expect(controller.snapshot?.userName, '测试玩家');
+      expect(controller.snapshot?.userIconId, 321);
+      expect(controller.logs.any((log) => log.title == '账号数据已同步'), isTrue);
+
+      // 冷却期间 Get 请求不受限制。
+      expect(await controller.refreshSnapshot(), isTrue);
+      expect(repository.fetchCalls, 2);
+      expect(controller.writeBlockedReason(), contains('60 秒'));
+    },
+  );
 
   test(
     'normal QR login stops at Preview when account is already playing',

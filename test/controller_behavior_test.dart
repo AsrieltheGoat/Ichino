@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:ichino/models/account_snapshot.dart';
 import 'package:ichino/models/app_config.dart';
 import 'package:ichino/services/game_client.dart';
 import 'package:ichino/services/ichino_cipher.dart';
+import 'package:ichino/services/mai_repository.dart';
 import 'package:ichino/services/poweron_client.dart';
 import 'package:ichino/services/song_alias_service.dart';
 import 'package:ichino/state/app_controller.dart';
@@ -30,6 +32,32 @@ class _CountingPowerOnClient extends PowerOnClient {
       raw: <String, String>{},
     );
   }
+}
+
+class _StaticRepository extends MaiRepository {
+  _StaticRepository() : super(GameClient());
+
+  @override
+  Future<AccountSnapshot> fetchSnapshot(AppConfig config) async =>
+      AccountSnapshot(
+        userAll: <String, dynamic>{
+          'userData': <dynamic>[
+            <String, dynamic>{
+              'userId': config.userId,
+              'userName': '测试玩家',
+              'iconId': 0,
+              'playerRating': 0,
+            },
+          ],
+          'userRatingList': <dynamic>[
+            <String, dynamic>{'rating': 0},
+          ],
+          'userItemList': <dynamic>[],
+          'userMusicDetailList': <dynamic>[],
+        },
+        warnings: const <String>[],
+        refreshedAt: DateTime(2026, 1, 1),
+      );
 }
 
 class _FakeSongAliasService extends SongAliasService {
@@ -122,6 +150,7 @@ void main() {
 
       final controller = AppController(
         gameClient: GameClient(httpClient: mock),
+        repository: _StaticRepository(),
         powerOnClient: counter,
       );
       await controller.init();

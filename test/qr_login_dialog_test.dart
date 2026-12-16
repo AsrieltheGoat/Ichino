@@ -196,7 +196,7 @@ void main() {
       expect(controller.isLoggedIn, isTrue);
       expect(game.calls, <String>['GetUserPreviewApi', 'UserLoginApi']);
       expect(find.text('Preview 账号概要'), findsNothing);
-      expect(find.text('先等 60 秒，再发第一包。'), findsOneWidget);
+      expect(find.text('正在同步账号数据，写入冷却中。'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();

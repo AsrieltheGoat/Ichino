@@ -134,6 +134,36 @@ void main() {
     controller.dispose();
   });
 
+  testWidgets('mobile ticket and collection forms fit without overlap', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(bootController))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+
+    await tester.tap(find.text('票据').last);
+    await settle(tester);
+    expect(find.text('普通票据'), findsOneWidget);
+    expect(find.text('每次 1 张'), findsOneWidget);
+    expect(find.text('发送'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('收藏品').last);
+    await settle(tester);
+    expect(find.text('发放收藏品'), findsOneWidget);
+    expect(find.text('发放数量'), findsOneWidget);
+    expect(find.text('发送'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
   testWidgets('about page declares GPL-3.0 and LXNS resource attribution', (
     tester,
   ) async {
@@ -151,17 +181,17 @@ void main() {
 
     expect(find.text('关于 Ichino'), findsOneWidget);
     expect(find.textContaining('完全免费且开源'), findsWidgets);
-    expect(find.textContaining('GPL 3 协议'), findsWidgets);
+    expect(find.textContaining('采用 GPL-3.0 许可'), findsWidgets);
     expect(find.textContaining('GPL-3.0'), findsWidgets);
     expect(find.textContaining('落雪查分器'), findsWidgets);
-    expect(find.textContaining('本项目使用了来自落雪查分器的资源'), findsOneWidget);
+    expect(find.textContaining('玩家头像与歌曲别名数据来自落雪查分器'), findsOneWidget);
     expect(find.text('查看许可证要点'), findsOneWidget);
 
     await tester.tap(find.text('查看许可证要点'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('GPL-3.0 许可证要点'), findsOneWidget);
-    expect(find.textContaining('完整法律文本以项目根目录'), findsOneWidget);
+    expect(find.textContaining('完整文本以 LICENSE'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, '关闭'));
     await tester.pump();

@@ -21,7 +21,9 @@ class DashboardPage extends StatelessWidget {
       showIchinoSnack(
         context,
         ok
-            ? '登录成功，已开始 60 秒等待'
+            ? (controller.snapshot != null
+                  ? '登录成功，账号数据已同步；写入 60 秒后解锁'
+                  : '登录成功；写入 60 秒后解锁')
             : (controller.logs.isEmpty
                   ? '登录失败'
                   : controller.logs.first.message),
@@ -45,7 +47,9 @@ class DashboardPage extends StatelessWidget {
     } else if (controller.isPreviewOnly) {
       message = 'Preview 模式已加载（未发送 UserLoginApi）';
     } else {
-      message = '登录成功，已开始 60 秒等待';
+      message = controller.snapshot != null
+          ? '登录成功，账号数据已同步；写入 60 秒后解锁'
+          : '登录成功；写入 60 秒后解锁';
     }
     showIchinoSnack(context, message, error: !ok);
   }
@@ -60,7 +64,7 @@ class DashboardPage extends StatelessWidget {
     final confirmed = await showIchinoConfirm(
       context,
       title: '结束当前会话？',
-      body: '点击确认后先等待 2 秒，再发送退出请求。退出期间不会发送其他请求。',
+      body: '确认后等待 2 秒发送退出请求。',
       confirmLabel: '等待 2 秒并退出',
       destructive: true,
     );
@@ -91,7 +95,7 @@ class DashboardPage extends StatelessWidget {
     final confirmed = await showIchinoConfirm(
       context,
       title: '销毁未用完的非收藏品票据？',
-      body: '将把 2倍 / 3倍 / 5倍票的库存归零后发送 UpsertUserAllApi。销毁成功后本页会解除发包拦截。',
+      body: '将 2倍 / 3倍 / 5倍票库存清零；成功后解除写入拦截。',
       confirmLabel: '销毁票据',
       destructive: true,
     );
@@ -124,7 +128,7 @@ class DashboardPage extends StatelessWidget {
               ),
               if (isLoggedIn)
                 FilledButton.icon(
-                  onPressed: controller.busyRefresh || controller.inCooldown
+                  onPressed: controller.busyRefresh
                       ? null
                       : () => _refresh(context),
                   icon: const Icon(Icons.sync_rounded, size: 18),
@@ -193,7 +197,7 @@ class _HeroCard extends StatelessWidget {
     final preview = controller.preview;
     final snapshot = controller.snapshot;
     final cooling = active && controller.inCooldown;
-    final snapshotReady = active && snapshot != null && !cooling;
+    final snapshotReady = active && snapshot != null;
 
     late String statusLabel;
     late Color statusFg;
@@ -211,7 +215,7 @@ class _HeroCard extends StatelessWidget {
       statusFg = extra.heroLemon;
       statusBg = extra.heroLemon.withValues(alpha: 0.16);
     } else if (cooling) {
-      statusLabel = '冷却中';
+      statusLabel = '写入冷却';
       statusFg = extra.heroAccent;
       statusBg = extra.heroAccent.withValues(alpha: 0.18);
     } else {
@@ -233,17 +237,17 @@ class _HeroCard extends StatelessWidget {
     } else if (previewOnly) {
       title = 'Preview 模式已加载。';
       body = preview?.isLogin == true
-          ? '账号当前正在游玩，仅展示 GetUserPreviewApi 概要。'
-          : '仅通过 GetUserPreviewApi 读取玩家概要；未发送 UserLoginApi，写入与同步保持锁定。';
+          ? '账号当前正在游玩，仅展示玩家概要。'
+          : '只读取玩家概要，不发送登录请求；写入保持锁定。';
     } else if (!active) {
       title = '登录后开始。';
-      body = '登录成功后进入 60 秒冷却。冷却结束会自动同步账号数据，之后才能发包。';
+      body = '登录成功后会立即同步账号数据；写入通道在 60 秒冷却结束后解锁。';
     } else if (cooling) {
-      title = '先等 60 秒，再发第一包。';
-      body = '登录已完成。冷却期间所有请求保持锁定，倒计时归零后自动同步账号数据。';
+      title = snapshot != null ? '账号数据已同步，写入冷却中。' : '正在同步账号数据，写入冷却中。';
+      body = '登录已完成。Get 请求不受冷却限制；冷却倒计时归零后解锁写入通道。';
     } else if (snapshot == null) {
-      title = '冷却结束，可以同步了。';
-      body = '账号数据尚未拉取。点击右侧按钮同步，完成后即可修改 Rating、发券与解锁歌曲。';
+      title = '可以同步账号数据了。';
+      body = '账号数据尚未拉取。Get 请求不受冷却限制，点击右侧按钮立即同步。';
     } else if (controller.ticketBlocked) {
       title = '票据守卫已拦截写入。';
       body = '账号内还有未用完的非收藏品票据。销毁票据后即可继续发包。';
@@ -499,7 +503,7 @@ class _HeroLeft extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '冷却中 · 60 秒后发包通道解锁',
+                      '写入冷却中 · 60 秒后发包通道解锁',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: cream.withValues(alpha: 0.65),
                       ),
@@ -584,7 +588,7 @@ class _HeroLeft extends StatelessWidget {
               Text(
                 preview?.isLogin == true
                     ? '当前账号正在游玩，登录将发送 UserLoginApi'
-                    : 'Preview 模式只读，登录后将进入 60 秒冷却',
+                    : 'Preview 模式只读，登录后立即同步数据，写入冷却 60 秒',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: cream.withValues(alpha: 0.6),
                 ),
@@ -775,12 +779,12 @@ class _HeroRatingPanel extends StatelessWidget {
           Icon(Icons.hourglass_top_rounded, size: 38, color: extra.heroLemon),
           const SizedBox(height: 16),
           Text(
-            controller.inCooldown ? '等待同步' : '待同步',
+            controller.busyRefresh ? '同步中' : '待同步',
             style: theme.textTheme.headlineSmall?.copyWith(color: cream),
           ),
           const SizedBox(height: 8),
           Text(
-            controller.inCooldown ? '冷却结束后自动拉取账号数据' : '点击「刷新账号数据」拉取玩家资料',
+            controller.busyRefresh ? '正在拉取账号数据…' : '点击「刷新账号数据」拉取玩家资料',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: cream.withValues(alpha: 0.7),
               height: 1.45,
@@ -1047,11 +1051,6 @@ class _PreviewAccountCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('Preview 账号概要', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text(
-                      '来自 GetUserPreviewApi · 仅展示账号概要，不开启写入与同步',
-                      style: theme.textTheme.bodySmall,
-                    ),
                   ],
                 ),
               ),
@@ -1066,23 +1065,6 @@ class _PreviewAccountCard extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Wrap(spacing: 10, runSpacing: 10, children: tags),
-          if (preview.isLogin) ...<Widget>[
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: scheme.tertiaryContainer.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                '此账号当前正在游玩，仅显示 Preview 概要，不执行登录。',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onTertiaryContainer,
-                ),
-              ),
-            ),
-          ],
           if (preview.errorId != 0) ...<Widget>[
             const SizedBox(height: 12),
             Text(
@@ -1186,7 +1168,7 @@ class _ActivityCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('最近活动', style: theme.textTheme.titleLarge),
-                    Text('API 轨迹与守卫决策', style: theme.textTheme.bodySmall),
+                    Text('操作与请求记录', style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),

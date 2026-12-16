@@ -156,6 +156,20 @@ class _FakeRepository extends MaiRepository {
   }
 }
 
+class _FakeGameClient extends GameClient {
+  int logoutCalls = 0;
+
+  @override
+  Future<LogoutResult> logout(AppConfig config, UserSession session) async {
+    logoutCalls++;
+    return const LogoutResult(
+      returnCode: 1,
+      token: 'logged-out-token',
+      raw: <String, dynamic>{},
+    );
+  }
+}
+
 class _NoopSongAliasService extends SongAliasService {
   @override
   Future<Map<int, List<String>>> fetch() async => <int, List<String>>{};
@@ -191,6 +205,7 @@ Future<(AppController, _FakeRepository)> _controllerFor(
     freshCharges: freshCharges,
   );
   final controller = AppController(
+    gameClient: _FakeGameClient(),
     repository: repository,
     songAliasService: _NoopSongAliasService(),
   );
@@ -314,6 +329,7 @@ void main() {
     expect(controller.snapshot?.blockingTickets, hasLength(1));
     expect(controller.snapshot?.blockingTickets.single['itemId'], 2);
     expect(controller.snapshot?.blockingTickets.single['stock'], 1);
+    expect((controller.gameClient as _FakeGameClient).logoutCalls, 0);
   });
 
   test(
@@ -378,6 +394,10 @@ void main() {
     );
     expect(userAll['isNewMusicDetailList'], '0');
     expect(repository.capturedPlaylogs, hasLength(1));
+    expect((controller.gameClient as _FakeGameClient).logoutCalls, 1);
+    expect(controller.isLoggedIn, isFalse);
+    expect(controller.snapshot, isNull);
+    expect(result.message, contains('已自动退出登录'));
   });
 
   test('issuing a collectible already on server sends isNewItemList=0', () async {
@@ -415,5 +435,7 @@ void main() {
     expect(items.single['itemKind'], 2);
     expect(items.single['itemId'], 10);
     expect(items.single['stock'], 2);
+    expect((controller.gameClient as _FakeGameClient).logoutCalls, 1);
+    expect(controller.isLoggedIn, isFalse);
   });
 }

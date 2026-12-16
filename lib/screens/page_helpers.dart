@@ -38,6 +38,48 @@ int? readQuantity(
   return value;
 }
 
+/// 窄屏时将数量控件与主按钮改为上下排列，宽屏保持左右并排。
+class ResponsiveActionRow extends StatelessWidget {
+  const ResponsiveActionRow({
+    super.key,
+    required this.first,
+    required this.action,
+    this.gap = 12,
+    this.breakpoint = 460,
+  });
+
+  final Widget first;
+  final Widget action;
+  final double gap;
+  final double breakpoint;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < breakpoint) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              first,
+              const SizedBox(height: 10),
+              SizedBox(width: double.infinity, child: action),
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: <Widget>[
+            Expanded(child: first),
+            SizedBox(width: gap),
+            action,
+          ],
+        );
+      },
+    );
+  }
+}
+
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({
     super.key,
@@ -81,8 +123,7 @@ class QuantityStepper extends StatelessWidget {
               onTap: () => bump(-1),
             ),
             const SizedBox(width: 8),
-            SizedBox(
-              width: 112,
+            Expanded(
               child: TextField(
                 controller: controller,
                 keyboardType: TextInputType.number,

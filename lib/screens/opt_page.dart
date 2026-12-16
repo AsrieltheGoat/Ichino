@@ -121,7 +121,7 @@ class _OptPageState extends State<OptPage> {
                     Text('获取 OPT', style: theme.textTheme.titleLarge),
                     const SizedBox(height: 2),
                     Text(
-                      '下载到应用文档目录 ichino_opt/ 并自动解包',
+                      '保存到 ichino_opt/ 并自动解包',
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
@@ -138,7 +138,7 @@ class _OptPageState extends State<OptPage> {
               labelText: 'OPT 下载地址',
               hintText: 'https://example.com/SDGB_A061_20261216000000_0.opt',
               prefixIcon: Icon(Icons.link_rounded),
-              helperText: '直链会以流式下载，进度显示在下方；文件名取 URL 最后一段，补齐 .opt 后缀',
+              helperText: '支持直链下载，文件名取自 URL',
             ),
           ),
           const SizedBox(height: 16),
@@ -282,7 +282,7 @@ class _OptPageState extends State<OptPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '将解包目录重命名为 $code，然后放入 Package/Sinmai_Data/StreamingAssets/（与 A000 同级）。解包保留了 exFAT 内的目录结构：${result.directoryCount} 个子目录、${result.fileCount} 个文件。',
+                    '将目录重命名为 $code，放到 Package/Sinmai_Data/StreamingAssets/（与 A000 同级）。已解包 ${result.directoryCount} 个子目录、${result.fileCount} 个文件。',
                     style: theme.textTheme.bodyMedium?.copyWith(height: 1.55),
                   ),
                 ),

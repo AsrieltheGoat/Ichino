@@ -68,7 +68,7 @@ class _TicketsPageState extends State<TicketsPage> {
     final picked = await showSearchPicker<TicketInfo>(
       context,
       title: '选择收藏品票据',
-      subtitle: '来自 A000 mapping 的收藏品票据；普通票据仅能发 2 / 3 / 5。',
+      subtitle: '来自 A000 mapping',
       items: mapping.collectionTickets,
       labelOf: (ticket) => ticket.detail,
       subtitleOf: _ticketMeta,
@@ -132,7 +132,7 @@ class _TicketsPageState extends State<TicketsPage> {
     final confirmed = await showIchinoConfirm(
       context,
       title: '销毁未用完的非收藏品票据？',
-      body: '把 2倍 / 3倍 / 5倍票库存归零后发送 UpsertUserAllApi，成功后会解除票据拦截。',
+      body: '将 2倍 / 3倍 / 5倍票库存清零；成功后解除写入拦截。',
       confirmLabel: '销毁票据',
       destructive: true,
     );
@@ -210,7 +210,7 @@ class _TicketsPageState extends State<TicketsPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  '票据守卫会阻止一切写入：账号上还有未用完的 2倍 / 3倍 / 5倍票时，刷新账号数据后「发包已暂停」，并提供销毁选项。每次 UpsertUserAll 前还会重新查询 Ticket 类道具，只有库存清零才放行。',
+                  '未用完的 2倍 / 3倍 / 5倍票会拦截写入；销毁后即可继续。',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     height: 1.55,
@@ -244,10 +244,7 @@ class _TicketsPageState extends State<TicketsPage> {
                   children: <Widget>[
                     Text('普通票据', style: theme.textTheme.titleLarge),
                     const SizedBox(height: 2),
-                    Text(
-                      '非收藏品票据 · 仅 id 2 / 3 / 5',
-                      style: theme.textTheme.bodySmall,
-                    ),
+                    Text('仅 id 2 / 3 / 5', style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
@@ -275,39 +272,30 @@ class _TicketsPageState extends State<TicketsPage> {
             );
           }),
           const SizedBox(height: 10),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Icon(
-                        Icons.looks_one_rounded,
-                        size: 20,
-                        color: scheme.primary,
-                      ),
-                      const SizedBox(width: 10),
-                      Text('普通票据每次固定 1 张', style: theme.textTheme.bodyMedium),
-                    ],
-                  ),
-                ),
+          ResponsiveActionRow(
+            first: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(18),
               ),
-              const SizedBox(width: 12),
-              FilledButton.icon(
-                onPressed: canIssue ? _issueStandard : null,
-                icon: const Icon(Icons.add_card_rounded, size: 18),
-                label: Text(controller.busyWrite ? '写入中…' : '发普通票据'),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.looks_one_rounded,
+                    size: 20,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Text('每次 1 张', style: theme.textTheme.bodyMedium),
+                ],
               ),
-            ],
+            ),
+            action: FilledButton.icon(
+              onPressed: canIssue ? _issueStandard : null,
+              icon: const Icon(Icons.add_card_rounded, size: 18),
+              label: Text(controller.busyWrite ? '写入中…' : '发送'),
+            ),
           ),
         ],
       ),
@@ -338,7 +326,7 @@ class _TicketsPageState extends State<TicketsPage> {
                     Text('收藏品票据', style: theme.textTheme.titleLarge),
                     const SizedBox(height: 2),
                     Text(
-                      '从 A000 mapping 筛选，或自定义 ID',
+                      '从 mapping 选择或填写自定义 ID',
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
@@ -366,10 +354,7 @@ class _TicketsPageState extends State<TicketsPage> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          '尚未选择 · 点击下方按钮从 mapping 挑选',
-                          style: theme.textTheme.bodyMedium,
-                        ),
+                        child: Text('尚未选择', style: theme.textTheme.bodyMedium),
                       ),
                     ],
                   )
@@ -432,30 +417,24 @@ class _TicketsPageState extends State<TicketsPage> {
             },
             decoration: const InputDecoration(
               labelText: '自定义票据 ID（可留空）',
-              helperText: '填写后优先于 mapping 选择；id 2 / 3 / 5 归普通票据通道',
+              helperText: '填写后优先使用此 ID',
             ),
           ),
           const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
-                child: QuantityStepper(
-                  controller: _collectionQuantity,
-                  label: '发行数量（累加到库存）',
-                ),
+          ResponsiveActionRow(
+            first: QuantityStepper(
+              controller: _collectionQuantity,
+              label: '发放数量',
+            ),
+            action: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.tertiary,
+                foregroundColor: scheme.onTertiary,
               ),
-              const SizedBox(width: 12),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: scheme.tertiary,
-                  foregroundColor: scheme.onTertiary,
-                ),
-                onPressed: canIssue ? _issueCollection : null,
-                icon: const Icon(Icons.card_giftcard_rounded, size: 18),
-                label: Text(controller.busyWrite ? '写入中…' : '发收藏品票据'),
-              ),
-            ],
+              onPressed: canIssue ? _issueCollection : null,
+              icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+              label: Text(controller.busyWrite ? '写入中…' : '发送'),
+            ),
           ),
         ],
       ),

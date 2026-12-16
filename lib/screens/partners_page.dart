@@ -45,7 +45,7 @@ class _PartnersPageState extends State<PartnersPage> {
     final picked = await showSearchPicker<PartnerInfo>(
       context,
       title: '选择旅行伙伴',
-      subtitle: '来自 A000/partner 的 ${mapping.partners.length} 位伙伴',
+      subtitle: '来自 A000 mapping',
       items: mapping.partners,
       labelOf: (partner) => partner.name,
       subtitleOf: (partner) => 'ID #${partner.id} · ${partner.genre}',
@@ -146,11 +146,6 @@ class _PartnersPageState extends State<PartnersPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('新的旅行搭档', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text(
-                      '选择或自定义 → 写入 itemKind=10',
-                      style: theme.textTheme.bodySmall,
-                    ),
                   ],
                 ),
               ),
@@ -177,7 +172,7 @@ class _PartnersPageState extends State<PartnersPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '尚未选择伙伴 · 从右侧列表或下方 mapping 选择',
+                          '尚未选择伙伴',
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
@@ -253,7 +248,7 @@ class _PartnersPageState extends State<PartnersPage> {
             },
             decoration: const InputDecoration(
               labelText: '自定义伙伴 ID（可留空）',
-              helperText: '填写后优先于列表选择；例如 A000 尚未收录的新伙伴 ID',
+              helperText: '填写后优先使用此 ID',
             ),
           ),
           const SizedBox(height: 16),
@@ -274,7 +269,7 @@ class _PartnersPageState extends State<PartnersPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '伙伴固定以 stock=1 发放，不改动亲密度（userIntimateList）与角色（characterList）数据。',
+                    '只增加伙伴持有数，不改亲密度和角色数据。',
                     style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
                   ),
                 ),
@@ -329,11 +324,6 @@ class _PartnersPageState extends State<PartnersPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('A000 伙伴图鉴', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text(
-                      'name / genre 来自 Partner.xml · 点击即可选择',
-                      style: theme.textTheme.bodySmall,
-                    ),
                   ],
                 ),
               ),

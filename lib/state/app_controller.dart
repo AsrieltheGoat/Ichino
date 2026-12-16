@@ -106,7 +106,6 @@ class AppController extends ChangeNotifier {
   bool _busyChime = false;
   bool _busyOpt = false;
   String? _busyLabel;
-  bool _pendingAutoRefresh = false;
   final List<LogEntry> _logs = <LogEntry>[];
   ChimeLookupResult? _lastChime;
   OptOperationResult? _lastOpt;
@@ -236,7 +235,6 @@ class AppController extends ChangeNotifier {
               restored.fingerprint == _config.sessionFingerprint) {
             _session = restored;
             gameClient.jar.replaceAll(restored.cookies);
-            _pendingAutoRefresh = true;
           } else {
             await _prefs!.remove(_sessionKey);
           }
@@ -256,9 +254,9 @@ class AppController extends ChangeNotifier {
     _now = DateTime.now();
     _initialized = true;
     notifyListeners();
-    // 恢复的会话若冷却已经结束，直接补一次同步；仍在冷却则由 ticker 接管。
-    if (_session != null && _pendingAutoRefresh && !inCooldown) {
-      unawaited(refreshSnapshot());
+    // 恢复的会话立即尝试同步账号数据；Get 请求不受登录冷却限制。
+    if (_session != null) {
+      unawaited(_fetchSnapshot(_session!));
     }
     unawaited(refreshSongAliases(silent: true));
   }
@@ -332,18 +330,6 @@ class AppController extends ChangeNotifier {
     // 不再让整页与整个 Shell 跟着每秒重建。
     _clock.value = _now;
 
-    if (_pendingAutoRefresh &&
-        _session != null &&
-        !cooling &&
-        _snapshot == null &&
-        !_busyRefresh &&
-        !_busyWrite &&
-        !_busyLogout &&
-        !_busyLogin) {
-      _pendingAutoRefresh = false;
-      unawaited(refreshSnapshot());
-    }
-
     if (!cooling) {
       notifyListeners();
     }
@@ -393,7 +379,6 @@ class AppController extends ChangeNotifier {
     if (active != null && next.sessionFingerprint != active.fingerprint) {
       _session = null;
       _snapshot = null;
-      _pendingAutoRefresh = false;
       gameClient.jar.clear();
       final prefs = _prefs;
       if (prefs != null) await prefs.remove(_sessionKey);
@@ -403,7 +388,6 @@ class AppController extends ChangeNotifier {
         (next.sessionFingerprint != previous.sessionFingerprint ||
             next.token != previous.token)) {
       _preview = null;
-      _pendingAutoRefresh = false;
       addLog(LogLevel.warning, '连接参数已变更', 'Preview 概要已失效，请重新扫码登录');
     }
     await _persistConfig();
@@ -498,7 +482,7 @@ class AppController extends ChangeNotifier {
       gameClient.jar.clear();
       final result = await gameClient.login(_config);
       final nowMs = DateTime.now().millisecondsSinceEpoch;
-      _session = UserSession(
+      final active = UserSession(
         userId: _config.userId,
         accessCode: _config.accessCode.trim(),
         loginId: result.loginId,
@@ -511,15 +495,16 @@ class AppController extends ChangeNotifier {
         cookies: gameClient.jar.values,
         fingerprint: _config.sessionFingerprint,
       );
+      _session = active;
       _snapshot = null;
-      _pendingAutoRefresh = true;
       _now = DateTime.now();
       await _persistSession();
       addLog(
         LogLevel.success,
         '登录成功',
-        'loginId=${result.loginId} · 已启动 60 秒等待，所有发包操作已锁定',
+        'loginId=${result.loginId} · 正在立即同步账号数据，写入通道 60 秒后解锁',
       );
+      await _fetchSnapshot(active);
       return true;
     } on PowerOnException catch (error) {
       addLog(LogLevel.error, 'PowerOn 失败', error.message);
@@ -605,7 +590,6 @@ class AppController extends ChangeNotifier {
         _preview = preview;
         _session = null;
         _snapshot = null;
-        _pendingAutoRefresh = false;
         _now = DateTime.now();
         await _persistConfig();
         await _persistSession();
@@ -627,9 +611,7 @@ class AppController extends ChangeNotifier {
       gameClient.jar.clear();
       final result = await gameClient.login(nextConfig);
       final nowMs = DateTime.now().millisecondsSinceEpoch;
-      _config = nextConfig;
-      _preview = null;
-      _session = UserSession(
+      final active = UserSession(
         userId: nextConfig.userId,
         accessCode: nextConfig.accessCode.trim(),
         loginId: result.loginId,
@@ -642,16 +624,19 @@ class AppController extends ChangeNotifier {
         cookies: gameClient.jar.values,
         fingerprint: nextConfig.sessionFingerprint,
       );
+      _config = nextConfig;
+      _preview = null;
+      _session = active;
       _snapshot = null;
-      _pendingAutoRefresh = true;
       _now = DateTime.now();
       await _persistConfig();
       await _persistSession();
       addLog(
         LogLevel.success,
         '登录成功',
-        '${preview.displayName} · loginId=${result.loginId} · 已启动 60 秒等待，所有发包操作已锁定',
+        '${preview.displayName} · loginId=${result.loginId} · 正在立即同步账号数据，写入通道 60 秒后解锁',
       );
+      await _fetchSnapshot(active);
       return true;
     } on FormatException catch (error) {
       addLog(LogLevel.error, '二维码解析失败', error.message);
@@ -711,7 +696,7 @@ class AppController extends ChangeNotifier {
       gameClient.jar.clear();
       final result = await gameClient.login(_config);
       final nowMs = DateTime.now().millisecondsSinceEpoch;
-      _session = UserSession(
+      final active = UserSession(
         userId: _config.userId,
         accessCode: _config.accessCode.trim(),
         loginId: result.loginId,
@@ -724,16 +709,17 @@ class AppController extends ChangeNotifier {
         cookies: gameClient.jar.values,
         fingerprint: _config.sessionFingerprint,
       );
+      _session = active;
       _preview = null;
       _snapshot = null;
-      _pendingAutoRefresh = true;
       _now = DateTime.now();
       await _persistSession();
       addLog(
         LogLevel.success,
         '登录成功',
-        '${preview.displayName} · loginId=${result.loginId} · 已启动 60 秒等待，所有发包操作已锁定',
+        '${preview.displayName} · loginId=${result.loginId} · 正在立即同步账号数据，写入通道 60 秒后解锁',
       );
+      await _fetchSnapshot(active);
       return true;
     } on PowerOnException catch (error) {
       addLog(LogLevel.error, '登录游戏服务器失败', error.message);
@@ -759,7 +745,6 @@ class AppController extends ChangeNotifier {
   void clearPreview() {
     if (_preview == null) return;
     _preview = null;
-    _pendingAutoRefresh = false;
     gameClient.jar.clear();
     addLog(LogLevel.info, '已退出 Preview 模式', '未发送 UserLogoutApi');
     notifyListeners();
@@ -778,7 +763,6 @@ class AppController extends ChangeNotifier {
       return false;
     }
     _busyLogout = true;
-    _pendingAutoRefresh = false;
     _busyLabel = '点击退出后等待 2 秒…';
     notifyListeners();
     addLog(LogLevel.info, '退出流程开始', '按要求等待 2 秒后发送退出请求');
@@ -794,7 +778,6 @@ class AppController extends ChangeNotifier {
       _session = null;
       _preview = null;
       _snapshot = null;
-      _pendingAutoRefresh = false;
       gameClient.jar.clear();
       await _persistSession();
       addLog(
@@ -814,6 +797,49 @@ class AppController extends ChangeNotifier {
       _busyLabel = null;
       notifyListeners();
     }
+  }
+
+  /// `UpsertUserAllApi` 成功后必须退出当前游戏会话。
+  ///
+  /// 发送 `UserLogoutApi` 并清空本地会话与快照；即使退出请求返回异常，
+  /// 也不会继续保留已写入的登录态，避免账号停留在可继续发包的状态。
+  Future<bool> _logoutAfterWrite(UserSession active, String label) async {
+    if (_session != active) return false;
+    _busyLabel = '写入成功，正在退出登录…';
+    notifyListeners();
+    var ok = false;
+    try {
+      final result = await gameClient.logout(_config, active);
+      ok = result.returnCode == 1;
+      _config = _config.copyWith(token: result.token);
+      await _persistConfig();
+      if (ok) {
+        addLog(LogLevel.success, '已自动退出登录', label);
+      } else {
+        addLog(
+          LogLevel.error,
+          '自动退出返回异常',
+          'UserLogoutApi returnCode=${result.returnCode}',
+        );
+      }
+    } on ApiException catch (error) {
+      addLog(
+        LogLevel.error,
+        '自动退出失败',
+        '${error.message}${error.details == null ? '' : ' · ${error.details}'}',
+      );
+    } on Object catch (error) {
+      addLog(LogLevel.error, '自动退出异常', '$error');
+    } finally {
+      if (_session == active) {
+        _session = null;
+        _preview = null;
+        _snapshot = null;
+        gameClient.jar.clear();
+        await _persistSession();
+      }
+    }
+    return ok;
   }
 
   Future<bool> powerOnFetch() async {
@@ -861,15 +887,13 @@ class AppController extends ChangeNotifier {
       return false;
     }
     if (_busyLogout || _busyLogin || _busyRefresh || _busyWrite) return false;
-    if (inCooldown) {
-      addLog(
-        LogLevel.warning,
-        '刷新跳过',
-        '登录后需等待 60 秒，剩余 ${formatCountdown(cooldownRemaining)}',
-      );
-      notifyListeners();
-      return false;
-    }
+    return _fetchSnapshot(active);
+  }
+
+  /// 拉取账号快照。Get 请求不受 60 秒写入冷却限制；登录流程内也会直接调用，
+  /// 因此这里不检查 `_busyLogin`，由调用方保证会话。
+  Future<bool> _fetchSnapshot(UserSession active) async {
+    if (_busyRefresh || _session != active) return false;
     _busyRefresh = true;
     _busyLabel = '正在同步账号数据…';
     notifyListeners();
@@ -1037,7 +1061,11 @@ class AppController extends ChangeNotifier {
         refreshedAt: DateTime.now(),
       );
       addLog(LogLevel.success, 'UpsertUserAll 成功', label);
-      return WriteResult.success('$label 已发送');
+      final loggedOut = await _logoutAfterWrite(active, label);
+      if (!loggedOut) {
+        return WriteResult.success('$label 已发送 · 自动退出请求异常，已结束本地会话');
+      }
+      return WriteResult.success('$label 已发送 · 已自动退出登录');
     } on ApiException catch (error) {
       addLog(
         LogLevel.error,
