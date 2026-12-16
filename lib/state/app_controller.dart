@@ -21,6 +21,7 @@ import '../services/opt_service.dart';
 import '../services/opt_unpacker.dart';
 import '../services/poweron_client.dart';
 import '../services/song_alias_service.dart';
+import '../services/user_all_payload_builder.dart';
 
 class WriteResult {
   const WriteResult._(this.ok, this.message, {this.blockedByTickets = false});
@@ -945,6 +946,7 @@ class AppController extends ChangeNotifier {
     notifyListeners();
     try {
       final freshTickets = await repository.fetchItemKind(12, _config);
+      final freshCharges = await repository.fetchUserCharge(_config);
       if (_session != active) {
         return WriteResult.failure('会话已在操作期间变更，请重新登录');
       }
@@ -957,6 +959,9 @@ class AppController extends ChangeNotifier {
           .map((item) => Map<String, dynamic>.from(item))
           .toList();
       baseAll['userItemList'] = <dynamic>[...kept, ...ticketMaps];
+      baseAll['userChargeList'] = freshCharges
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
       final preflight = snapshot.copyWith(
         userAll: baseAll,
         refreshedAt: DateTime.now(),
@@ -975,15 +980,54 @@ class AppController extends ChangeNotifier {
       }
       final working = preflight.deepCloneUserAll();
       final mutationError = mutate(working);
-      if (mutationError != null) {
+      // MutationEngine 的成功约定是返回空字符串（部分回调返回 null），
+      // 只有非空字符串才代表校验/变更错误。
+      if (mutationError != null && mutationError.isNotEmpty) {
         return WriteResult.failure(mutationError);
+      }
+
+      // 参考 Ichino-master：UpsertUserAll 需要清洗过的 userData / userOption /
+      // userRating，且 userItemList 每一行都要有 isNewItemList 标志。
+      final builder = UserAllPayloadBuilder(_config);
+      final packet = builder.build(
+        userId: _config.userId,
+        loginId: active.loginId,
+        loginDateTime: active.loginDateTime,
+        userAll: working,
+        playlogList: playlogs,
+      );
+      final itemPatch = UserAllPayloadBuilder.diffItemList(
+        baseline: AccountSnapshot.listOf(preflight.userAll, 'userItemList'),
+        current: AccountSnapshot.listOf(working, 'userItemList'),
+      );
+      builder.applyItemListPatch(
+        packet,
+        items: itemPatch.items,
+        newFlags: itemPatch.flags,
+      );
+      final musicPatch = UserAllPayloadBuilder.diffMusicDetails(
+        baseline: AccountSnapshot.listOf(
+          preflight.userAll,
+          'userMusicDetailList',
+        ),
+        current: AccountSnapshot.listOf(working, 'userMusicDetailList'),
+      );
+      if (musicPatch.items.isNotEmpty) {
+        builder.applyMusicDetailPatch(
+          packet,
+          musicDetails: musicPatch.items,
+          newFlags: musicPatch.flags,
+        );
       }
       await repository.upsertUserAll(
         _config,
         loginId: active.loginId,
         loginDateTime: active.loginDateTime,
-        userAll: working,
-        playlogList: playlogs,
+        userAll: packet['upsertUserAll'] as Map<String, dynamic>,
+        playlogList: (packet['userPlaylogList'] as List)
+            .whereType<Map>()
+            .map((entry) => Map<String, dynamic>.from(entry))
+            .toList(),
       );
       if (_session != active) {
         return WriteResult.failure('会话已在操作期间变更，请重新登录');
@@ -1036,6 +1080,11 @@ class AppController extends ChangeNotifier {
     final label = collection
         ? '发收藏品票据 #$ticketId ×$quantity'
         : '发${_ticketLabel(ticketId)} ×$quantity';
+    if (!collection) {
+      // 最新客户端 / Ichino-master：付费功能票走 UpsertUserChargelogApi
+      // （userCharge + userChargelog），不再写 userItemList(itemKind 12)。
+      return _issuePaidTicket(label, ticketId);
+    }
     return _performWrite(
       label,
       (all) => MutationEngine.addItemQuantity(
@@ -1045,6 +1094,95 @@ class AppController extends ChangeNotifier {
         quantity: quantity,
       ),
     );
+  }
+
+  Future<WriteResult> _issuePaidTicket(String label, int ticketId) async {
+    final gate = writeBlockedReason();
+    if (gate != null) {
+      return WriteResult.failure(gate, blockedByTickets: ticketBlocked);
+    }
+    final active = _session!;
+    final snapshot = _snapshot;
+    _busyWrite = true;
+    _busyLabel = label;
+    notifyListeners();
+    try {
+      final freshCharges = await repository.fetchUserCharge(_config);
+      if (_session != active) {
+        return WriteResult.failure('会话已在操作期间变更，请重新登录');
+      }
+      AccountSnapshot? refreshed;
+      if (snapshot != null) {
+        final nextAll = snapshot.deepCloneUserAll();
+        nextAll['userChargeList'] = freshCharges
+            .map((entry) => Map<String, dynamic>.from(entry))
+            .toList();
+        refreshed = snapshot.copyWith(
+          userAll: nextAll,
+          refreshedAt: DateTime.now(),
+        );
+        _snapshot = refreshed;
+      }
+      if (refreshed != null &&
+          MutationEngine.hasStandardTickets(refreshed.userAll)) {
+        addLog(LogLevel.warning, '票据拦截', '账号仍有未用完的非收藏品票据，本次「$label」未发送');
+        return WriteResult.failure(
+          '账号仍有未用完的非收藏品票据，发包已暂停。请销毁票据后再试。',
+          blockedByTickets: true,
+        );
+      }
+
+      final result = await repository.upsertUserChargeLog(
+        _config,
+        ticketId: ticketId,
+        loginDateTime: active.loginDateTime,
+        playerRating: snapshot?.playerRating ?? 0,
+        playCount: snapshot?.playCount ?? 0,
+      );
+      if (_session != active) {
+        return WriteResult.failure('会话已在操作期间变更，请重新登录');
+      }
+      final base = refreshed ?? snapshot;
+      if (base != null) {
+        final nextAll = base.deepCloneUserAll();
+        final charges = AccountSnapshot.listOf(nextAll, 'userChargeList');
+        var found = false;
+        for (var index = 0; index < charges.length; index++) {
+          if (GameClient.asInt(charges[index]['chargeId']) == ticketId) {
+            charges[index] = <String, dynamic>{
+              ...charges[index],
+              ...result.userCharge,
+            };
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          charges.add(Map<String, dynamic>.from(result.userCharge));
+        }
+        nextAll['userChargeList'] = charges;
+        _snapshot = base.copyWith(
+          userAll: nextAll,
+          refreshedAt: DateTime.now(),
+        );
+      }
+      addLog(LogLevel.success, 'UpsertUserChargelog 成功', label);
+      return WriteResult.success('$label 已发送');
+    } on ApiException catch (error) {
+      addLog(
+        LogLevel.error,
+        '$label 失败',
+        '${error.message}${error.details == null ? '' : ' · ${error.details}'}',
+      );
+      return WriteResult.failure(error.message);
+    } on Object catch (error) {
+      addLog(LogLevel.error, '$label 异常', '$error');
+      return WriteResult.failure('操作异常：$error');
+    } finally {
+      _busyWrite = false;
+      _busyLabel = null;
+      notifyListeners();
+    }
   }
 
   Future<WriteResult> issueCollection({

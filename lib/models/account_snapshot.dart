@@ -77,13 +77,30 @@ class AccountSnapshot {
 
   List<Map<String, dynamic>> get ticketItems => itemsOfKind(12);
 
-  List<Map<String, dynamic>> get blockingTickets => ticketItems
-      .where(
-        (item) =>
-            kStandardTicketIds.contains((item['itemId'] as num?)?.toInt()) &&
-            ((item['stock'] as num?)?.toInt() ?? 0) > 0,
-      )
-      .toList();
+  /// 付费功能票在客户端走 userCharge，而不是 userItemList(itemKind 12)。
+  List<Map<String, dynamic>> get chargeList =>
+      listOf(userAll, 'userChargeList');
+
+  /// 同时兼容新版 userCharge 中的付费票与旧快照里 itemKind 12 的同 id 行。
+  List<Map<String, dynamic>> get blockingTickets {
+    final result = <Map<String, dynamic>>[];
+    final seen = <int>{};
+    for (final item in ticketItems) {
+      final id = (item['itemId'] as num?)?.toInt() ?? 0;
+      final stock = (item['stock'] as num?)?.toInt() ?? 0;
+      if (kStandardTicketIds.contains(id) && stock > 0 && seen.add(id)) {
+        result.add(item);
+      }
+    }
+    for (final charge in chargeList) {
+      final id = (charge['chargeId'] as num?)?.toInt() ?? 0;
+      final stock = (charge['stock'] as num?)?.toInt() ?? 0;
+      if (kStandardTicketIds.contains(id) && stock > 0 && seen.add(id)) {
+        result.add(<String, dynamic>{...charge, 'itemId': id, 'itemKind': 12});
+      }
+    }
+    return result;
+  }
 
   bool get hasBlockingTickets => blockingTickets.isNotEmpty;
 

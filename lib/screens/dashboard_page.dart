@@ -298,15 +298,16 @@ class _HeroCard extends StatelessWidget {
                     children: <Widget>[left, const SizedBox(height: 22), panel],
                   );
                 }
-                return IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Expanded(flex: 7, child: left),
-                      const SizedBox(width: 28),
-                      SizedBox(width: 238, child: panel),
-                    ],
-                  ),
+                // 不使用 IntrinsicHeight + stretch：左侧包含会换行的文案与 Wrap
+                // 标签时，内在高度可能比实际布局少一行，导致底部溢出。让 Row
+                // 按子项的自然高度布局即可稳定贴合。
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(flex: 7, child: left),
+                    const SizedBox(width: 28),
+                    SizedBox(width: 238, child: panel),
+                  ],
                 );
               },
             ),
@@ -672,10 +673,14 @@ class _HeroMeta extends StatelessWidget {
         children: <Widget>[
           Icon(icon, size: 14, color: cream.withValues(alpha: 0.65)),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: cream.withValues(alpha: 0.82),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: cream.withValues(alpha: 0.82),
+              ),
             ),
           ),
         ],
@@ -831,6 +836,7 @@ class _HeroRatingPanel extends StatelessWidget {
     }
     return Container(
       padding: const EdgeInsets.all(22),
+      constraints: const BoxConstraints(minHeight: 260),
       decoration: BoxDecoration(
         color: cream.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(28),

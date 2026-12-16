@@ -15,6 +15,13 @@ String formatClock(DateTime value) =>
 String formatDateTimeShort(DateTime value) =>
     '${twoDigits(value.month)}-${twoDigits(value.day)} ${formatClock(value)}';
 
+/// `yyyy-MM-dd HH:mm:ss`，与机台 / title server 的日期格式一致（不带时区偏移）。
+String formatDateTime(DateTime value) =>
+    '${value.year}-${twoDigits(value.month)}-${twoDigits(value.day)} ${formatClock(value)}';
+
+/// `yyyy-MM-dd HH:mm:ss.f`：客户端 `TimeManager.GetDateString` 的固定一位小数格式。
+String formatPlayDateTime(DateTime value) => '${formatDateTime(value)}.0';
+
 /// Converts full-width ASCII (and the ideographic space) to half-width.
 String toHalfWidth(String value) {
   final buffer = StringBuffer();

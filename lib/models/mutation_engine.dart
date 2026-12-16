@@ -134,6 +134,7 @@ class MutationEngine {
 
   static int destroyStandardTickets(Map<String, dynamic> userAll) {
     var cleared = 0;
+    final clearedIds = <int>{};
     for (final item in ensureItemList(userAll)) {
       final kind = _asInt(item['itemKind']);
       final id = _asInt(item['itemId']);
@@ -141,7 +142,20 @@ class MutationEngine {
       if (kind == 12 && kStandardTicketIds.contains(id) && stock > 0) {
         item['stock'] = 0;
         item['isValid'] = true;
-        cleared++;
+        if (clearedIds.add(id)) cleared++;
+      }
+    }
+    final charges = userAll['userChargeList'];
+    if (charges is List) {
+      for (final entry in charges) {
+        if (entry is! Map) continue;
+        final charge = entry.cast<String, dynamic>();
+        final id = _asInt(charge['chargeId']);
+        final stock = _asInt(charge['stock']);
+        if (kStandardTicketIds.contains(id) && stock > 0) {
+          charge['stock'] = 0;
+          if (clearedIds.add(id)) cleared++;
+        }
       }
     }
     return cleared;
@@ -154,6 +168,18 @@ class MutationEngine {
       final stock = _asInt(item['stock']);
       if (kind == 12 && kStandardTicketIds.contains(id) && stock > 0) {
         return true;
+      }
+    }
+    final charges = userAll['userChargeList'];
+    if (charges is List) {
+      for (final entry in charges) {
+        if (entry is! Map) continue;
+        final charge = entry.cast<String, dynamic>();
+        final id = _asInt(charge['chargeId']);
+        final stock = _asInt(charge['stock']);
+        if (kStandardTicketIds.contains(id) && stock > 0) {
+          return true;
+        }
       }
     }
     return false;

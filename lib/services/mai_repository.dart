@@ -2,13 +2,28 @@ import 'dart:convert';
 
 import '../models/account_snapshot.dart';
 import '../models/app_config.dart';
+import '../utils/format.dart';
 import 'game_client.dart';
+
+class ChargeTicketResult {
+  const ChargeTicketResult({
+    required this.returnCode,
+    required this.userCharge,
+  });
+
+  final int returnCode;
+  final Map<String, dynamic> userCharge;
+}
 
 class MaiRepository {
   MaiRepository(this.client);
 
   final GameClient client;
 
+  /// 最新客户端 `StateUserDownload.Init` 真正通过 GetUserItemApi 下载的类别：
+  /// 1/2/3/4/5/6/7/8/10/11/12/14。
+  /// itemKind 9（Character）走 userCharacterList；13（Mile）与 15
+  /// （KaleidxScopeKey）客户端不会调 GetUserItemApi，部分服务器会直接回 500。
   static const List<int> allItemKinds = <int>[
     1,
     2,
@@ -18,13 +33,10 @@ class MaiRepository {
     6,
     7,
     8,
-    9,
     10,
     11,
     12,
-    13,
     14,
-    15,
   ];
 
   static const List<int> favoriteKinds = <int>[1, 2, 3, 10, 11];
@@ -104,6 +116,14 @@ class MaiRepository {
       nextIndex = next;
     }
     return collected;
+  }
+
+  /// 读取当前票券（paid ticket）库存，用于普通票据发放前守卫与 UAA 回填。
+  Future<List<Map<String, dynamic>>> fetchUserCharge(AppConfig config) async {
+    final json = await client.postJson('GetUserChargeApi', <String, dynamic>{
+      'userId': config.userId,
+    }, config);
+    return _mapList(json['userChargeList']);
   }
 
   Future<List<Map<String, dynamic>>> _fetchItems(
@@ -263,6 +283,44 @@ class MaiRepository {
         _defaultRating((userData['playerRating'] as num?)?.toInt() ?? 0);
     userAll['userRatingList'] = <dynamic>[rating];
 
+    // 与参考实现一致：UpsertUserAll 需要带回当前持有的票券 / 活动 / 任务数据，
+    // 否则服务器按整表处理时可能把客户端资产清空。
+    final chargeJson = await _optional(
+      'GetUserChargeApi',
+      <String, dynamic>{'userId': userId},
+      config,
+      warnings,
+    );
+    if (chargeJson != null) {
+      userAll['userChargeList'] = _mapList(chargeJson['userChargeList']);
+    }
+    final activityJson = await _optional(
+      'GetUserActivityApi',
+      <String, dynamic>{'userId': userId},
+      config,
+      warnings,
+    );
+    if (activityJson != null && activityJson['userActivity'] is Map) {
+      userAll['userActivityList'] = <dynamic>[
+        _map(activityJson['userActivity']),
+      ];
+    }
+    final missionJson = await _optional(
+      'GetUserMissionDataApi',
+      <String, dynamic>{'userId': userId},
+      config,
+      warnings,
+    );
+    if (missionJson != null) {
+      userAll['userMissionDataList'] = _mapList(
+        missionJson['userMissionDataList'],
+      );
+      final weekly = _map(missionJson['userWeeklyData']);
+      if (weekly != null && weekly.isNotEmpty) {
+        userAll['userWeeklyData'] = weekly;
+      }
+    }
+
     userAll['userItemList'] = await _fetchItems(config, warnings);
     userAll['userMusicDetailList'] = await _fetchMusic(config, warnings);
     userAll['userMapList'] = await _fetchMaps(config, warnings);
@@ -284,6 +342,64 @@ class MaiRepository {
       refreshedAt: DateTime.now(),
       banState: banState,
     );
+  }
+
+  /// 发放付费功能票，对应客户端 `TicketManager.RequestUserCharge` 与
+  /// `PacketUploadUserChargelog`（UpsertUserChargelogApi）。
+  ///
+  /// 付费票不写 userItemList(itemKind 12)，而是写 userCharge + userChargelog。
+  Future<ChargeTicketResult> upsertUserChargeLog(
+    AppConfig config, {
+    required int ticketId,
+    required int loginDateTime,
+    required int playerRating,
+    int playCount = 0,
+  }) async {
+    final now = DateTime.now();
+    final validDate = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      4,
+    ).add(const Duration(days: 90));
+    final purchaseDate = formatPlayDateTime(now);
+    final validDateText = formatDateTime(validDate);
+    final userCharge = <String, dynamic>{
+      'chargeId': ticketId,
+      'stock': 1,
+      'purchaseDate': purchaseDate,
+      'validDate': validDateText,
+    };
+    final json = await client.postJson(
+      'UpsertUserChargelogApi',
+      <String, dynamic>{
+        'userId': config.userId,
+        'userChargelog': <String, dynamic>{
+          'chargeId': ticketId,
+          'price': 0,
+          'purchaseDate': purchaseDate,
+          'playCount': playCount,
+          'playerRating': playerRating,
+          'placeId': config.placeId,
+          'regionId': config.regionId,
+          'clientId': config.clientId.trim(),
+        },
+        'userCharge': userCharge,
+        'loginDateTime': loginDateTime,
+      },
+      config,
+      timeout: const Duration(seconds: 60),
+    );
+    final rawCode = json['returnCode'];
+    final code = rawCode == null ? 1 : GameClient.asInt(rawCode, 0);
+    if (code != 1) {
+      throw ApiException(
+        'UpsertUserChargelogApi returnCode=$code',
+        api: 'UpsertUserChargelogApi',
+        details: jsonEncode(json),
+      );
+    }
+    return ChargeTicketResult(returnCode: code, userCharge: userCharge);
   }
 
   Future<int> upsertUserAll(
