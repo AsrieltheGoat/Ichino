@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../models/log_entry.dart';
+import '../state/app_controller.dart';
+import '../widgets/ichino_widgets.dart';
+
+Future<void> runWrite(BuildContext context, Future<WriteResult> future) async {
+  final result = await future;
+  if (!context.mounted) return;
+  showIchinoSnack(context, result.message, error: !result.ok);
+}
+
+Future<void> showErrorSnack(
+  BuildContext context,
+  String message,
+  AppController controller,
+) async {
+  if (!context.mounted) return;
+  showIchinoSnack(context, message, error: true);
+  controller.addLog(LogLevel.warning, '输入检查未通过', message);
+}
+
+int? readQuantity(
+  BuildContext context,
+  TextEditingController controller,
+  AppController app,
+) {
+  final value = int.tryParse(controller.text.trim());
+  if (value == null || value < 1) {
+    showErrorSnack(context, '数量需为大于 0 的整数', app);
+    return null;
+  }
+  if (value > 1000000000) {
+    showErrorSnack(context, '单次数量上限为 1,000,000,000', app);
+    return null;
+  }
+  return value;
+}
+
+class QuantityStepper extends StatelessWidget {
+  const QuantityStepper({
+    super.key,
+    required this.controller,
+    this.min = 1,
+    this.max = 1000000000,
+    this.label = '数量',
+    this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final int min;
+  final int max;
+  final String label;
+  final ValueChanged<int>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    void bump(int delta) {
+      final current = int.tryParse(controller.text.trim()) ?? min;
+      var next = current + delta;
+      if (next < min) next = min;
+      if (next > max) next = max;
+      controller.text = '$next';
+      onChanged?.call(next);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(label, style: theme.textTheme.labelMedium),
+        const SizedBox(height: 6),
+        Row(
+          children: <Widget>[
+            _RoundButton(
+              icon: Icons.remove_rounded,
+              background: scheme.surfaceContainerHigh,
+              foreground: scheme.onSurface,
+              onTap: () => bump(-1),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 112,
+              child: TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                inputFormatters: <TextInputFormatter>[
+                  FilteringTextInputFormatter.digitsOnly,
+                ],
+                onChanged: (value) {
+                  final parsed = int.tryParse(value);
+                  if (parsed != null) onChanged?.call(parsed);
+                },
+                decoration: const InputDecoration(
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 12,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _RoundButton(
+              icon: Icons.add_rounded,
+              background: scheme.primaryContainer,
+              foreground: scheme.onPrimaryContainer,
+              onTap: () => bump(1),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.icon,
+    required this.background,
+    required this.foreground,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: background,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          width: 42,
+          height: 42,
+          child: Icon(icon, size: 20, color: foreground),
+        ),
+      ),
+    );
+  }
+}

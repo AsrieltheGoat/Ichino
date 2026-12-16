@@ -1,0 +1,635 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../widgets/ichino_widgets.dart';
+
+class AboutPage extends StatelessWidget {
+  const AboutPage({super.key});
+
+  static const String appVersion = '2.0.0+20000';
+  static const String gplVersion = 'GPL-3.0';
+  static const String gplUrl = 'https://www.gnu.org/licenses/gpl-3.0.html';
+  static const String iconResourceUrl =
+      'https://assets2.lxns.net/maimai/icon/<iconId>.png';
+  static const String aliasEndpoint =
+      'https://maimai.lxns.net/api/v0/maimai/alias/list';
+
+  Future<void> _copy(BuildContext context, String text, String label) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!context.mounted) return;
+    showIchinoSnack(context, '$label已复制');
+  }
+
+  Future<void> _showLicenseSummary(BuildContext context) {
+    const bullets = <String>[
+      '你可以出于任何目的运行本程序，无需支付费用。',
+      '你可以阅读、研究并修改本程序的源代码。',
+      '你可以重新分发原版或修改后的版本。',
+      '分发衍生作品时，必须以 GPL-3.0 开放对应源代码，并保留版权与许可声明。',
+      '本软件按“现状”提供，不附带任何明示或暗示的担保。',
+    ];
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final scheme = theme.colorScheme;
+        return AlertDialog(
+          icon: Icon(Icons.balance_rounded, color: scheme.primary, size: 30),
+          title: const Text('GPL-3.0 许可证要点'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    '本项目完全免费且开源，遵守 GPL 3 协议（GNU General Public License v3.0）。',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 1.6,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final bullet in bullets)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 7),
+                            child: Container(
+                              width: 6,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: scheme.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              bullet,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                height: 1.55,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '完整法律文本以项目根目录 LICENSE 文件及 GNU 官方页面为准：',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  SelectableText(
+                    gplUrl,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.primary,
+                      fontFamily: 'monospace',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+          actions: <Widget>[
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('关闭'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageFrame(
+      children: <Widget>[
+        const _AboutHero(),
+        const SizedBox(height: 20),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 920;
+            final license = _OpenSourceCard(
+              onShowSummary: () => _showLicenseSummary(context),
+              onCopyLink: () => _copy(context, gplUrl, 'GPL-3.0 许可证链接'),
+            );
+            final resources = _ResourcesCard(
+              onCopy: (text, label) => _copy(context, text, label),
+            );
+            if (!wide) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  license,
+                  const SizedBox(height: 18),
+                  resources,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(flex: 10, child: license),
+                const SizedBox(width: 18),
+                Expanded(flex: 9, child: resources),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _AboutHero extends StatelessWidget {
+  const _AboutHero();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final base = isDark ? const Color(0xFF04060A) : IchinoColors.ink;
+    const heroText = Color(0xFFF5F8FF);
+    final accent = Color.lerp(base, const Color(0xFF1F4BFF), 0.42)!;
+
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: <Color>[base, accent],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(34),
+      ),
+      child: Stack(
+        children: <Widget>[
+          Positioned(
+            right: -70,
+            top: -95,
+            child: Container(
+              width: 230,
+              height: 230,
+              decoration: BoxDecoration(
+                color: const Color(0xFF6F93FF).withValues(alpha: 0.18),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    const IchinoLogo(size: 58),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '关于 Ichino',
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: heroText,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '約束ってさ、月じゃない星でしょう？',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: heroText.withValues(alpha: 0.72),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                const Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    _HeroBadge(
+                      icon: Icons.sell_rounded,
+                      label: '版本 ${AboutPage.appVersion}',
+                    ),
+                    _HeroBadge(
+                      icon: Icons.code_rounded,
+                      label: AboutPage.gplVersion,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroBadge extends StatelessWidget {
+  const _HeroBadge({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const heroText = Color(0xFFF5F8FF);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(100),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 15, color: heroText.withValues(alpha: 0.86)),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: heroText,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OpenSourceCard extends StatelessWidget {
+  const _OpenSourceCard({
+    required this.onShowSummary,
+    required this.onCopyLink,
+  });
+
+  final VoidCallback onShowSummary;
+  final VoidCallback onCopyLink;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return ExpressiveCard(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              IconBadge(
+                icon: Icons.balance_rounded,
+                background: scheme.primaryContainer,
+                foreground: scheme.onPrimaryContainer,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('自由与开源', style: theme.textTheme.titleLarge),
+                    const SizedBox(height: 2),
+                    Text(
+                      'GNU General Public License v3.0',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              PillTag(
+                label: AboutPage.gplVersion,
+                icon: Icons.verified_user_rounded,
+                foreground: scheme.onPrimary,
+                background: scheme.primary,
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          _NoticeBox(
+            icon: Icons.volunteer_activism_rounded,
+            text:
+                '本项目完全免费且开源，遵守 GPL 3 协议（GNU General Public License v3.0）。'
+                '你可以自由使用、学习、修改与分发本软件，无需支付任何费用。',
+            background: scheme.primaryContainer.withValues(alpha: 0.55),
+            foreground: scheme.onPrimaryContainer,
+          ),
+          const SizedBox(height: 18),
+          const _AboutRow(
+            label: '许可证',
+            value: 'GPL-3.0（GNU General Public License v3.0）',
+          ),
+          const _AboutRow(label: '免费声明', value: '完全免费且开源，不存在付费版本或收费解锁。'),
+          const _AboutRow(
+            label: '再分发',
+            value: '分发本软件或衍生作品时，须遵守 GPL-3.0 条款，提供对应源代码并保留相同许可。',
+          ),
+          const _AboutRow(label: '完整文本', value: '项目根目录的 LICENSE 文件。'),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              FilledButton.icon(
+                onPressed: onShowSummary,
+                icon: const Icon(Icons.article_rounded, size: 18),
+                label: const Text('查看许可证要点'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResourcesCard extends StatelessWidget {
+  const _ResourcesCard({required this.onCopy});
+
+  final void Function(String text, String label) onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return ExpressiveCard(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              IconBadge(
+                icon: Icons.auto_awesome_rounded,
+                background: scheme.secondaryContainer,
+                foreground: scheme.onSecondaryContainer,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('资源与致谢', style: theme.textTheme.titleLarge),
+                    const SizedBox(height: 2),
+                    Text('落雪查分器（LXNS）', style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          _NoticeBox(
+            icon: Icons.favorite_rounded,
+            text:
+                '本项目使用了来自落雪查分器的资源，包括玩家头像与歌曲别名数据。'
+                '感谢落雪查分器为本项目提供的资源与 API 支持！',
+            background: scheme.secondaryContainer.withValues(alpha: 0.55),
+            foreground: scheme.onSecondaryContainer,
+          ),
+          const SizedBox(height: 16),
+          _ResourceTile(
+            icon: Icons.account_circle_rounded,
+            title: '玩家头像',
+            subtitle: '根据 userData.iconId 加载机台玩家头像',
+            url: AboutPage.iconResourceUrl,
+            tooltip: '复制头像资源地址',
+            onCopy: () => onCopy(AboutPage.iconResourceUrl, '头像资源地址'),
+          ),
+          const SizedBox(height: 10),
+          _ResourceTile(
+            icon: Icons.library_music_rounded,
+            title: '歌曲别名',
+            subtitle: '歌曲搜索时拉取别名列表并缓存到本地',
+            url: AboutPage.aliasEndpoint,
+            tooltip: '复制歌曲别名接口地址',
+            onCopy: () => onCopy(AboutPage.aliasEndpoint, '歌曲别名接口地址'),
+          ),
+          const SizedBox(height: 16),
+          Divider(color: scheme.outlineVariant.withValues(alpha: 0.55)),
+          const SizedBox(height: 14),
+          Text(
+            '其他致谢',
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              PillTag(label: 'Flutter', icon: Icons.flutter_dash),
+              PillTag(label: '落雪查分器', icon: Icons.favorite_rounded),
+              PillTag(label: 'GPL-3.0', icon: Icons.code_rounded),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            '落雪查分器相关资源与数据服务的权利归其作者及落雪查分器所有，本项目仅作引用与致谢。',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.55,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoticeBox extends StatelessWidget {
+  const _NoticeBox({
+    required this.icon,
+    required this.text,
+    required this.background,
+    required this.foreground,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(icon, color: foreground, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: foreground,
+                fontWeight: FontWeight.w600,
+                height: 1.6,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AboutRow extends StatelessWidget {
+  const _AboutRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+            width: 78,
+            child: Text(
+              label,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              value,
+              style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResourceTile extends StatelessWidget {
+  const _ResourceTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.url,
+    required this.tooltip,
+    required this.onCopy,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String url;
+  final String tooltip;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: scheme.primary, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  SelectableText(
+                    url,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.primary,
+                      fontFamily: 'monospace',
+                      fontSize: 11.5,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: tooltip,
+            onPressed: onCopy,
+            icon: const Icon(Icons.copy_rounded, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,203 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ichino/main.dart';
+import 'package:ichino/services/song_alias_service.dart';
+import 'package:ichino/state/app_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeSongAliasService extends SongAliasService {
+  @override
+  Future<Map<int, List<String>>> fetch() async => <int, List<String>>{
+    8: <String>['别名真爱'],
+  };
+}
+
+Future<AppController> bootController() async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  final controller = AppController();
+  await controller.init();
+  return controller;
+}
+
+Future<void> settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 650));
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('desktop shell navigates between feature pages', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(bootController))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+
+    expect(find.text('Ichino'), findsWidgets);
+    expect(find.text('把今天的舞台，调到最顺手。'), findsNothing);
+    expect(find.text('登录后开始。'), findsOneWidget);
+    expect(find.text('第一次使用？跟着节奏来。'), findsNothing);
+    expect(find.text('连接与账号'), findsNothing);
+    expect(find.text('PowerOn 信息获取'), findsNothing);
+    expect(find.text('编辑设置'), findsNothing);
+    expect(find.byIcon(Icons.home_rounded), findsWidgets);
+    expect(find.byIcon(Icons.card_giftcard_rounded), findsWidgets);
+    expect(find.byType(AnimatedSwitcher), findsWidgets);
+    expect(find.text('服务器与传输加密'), findsNothing);
+    expect(find.text('Chime'), findsNothing);
+
+    await tester.tap(find.text('设置').first);
+    await settle(tester);
+    expect(find.text('服务器与传输加密'), findsOneWidget);
+    expect(find.text('Chime'), findsNothing);
+    expect(find.text('导入配置'), findsOneWidget);
+    expect(find.text('导出配置'), findsOneWidget);
+    expect(find.text('保存设置'), findsNothing);
+    final obfField = find.widgetWithText(TextField, 'ObfuscateParam');
+    await tester.ensureVisible(obfField);
+    await tester.enterText(obfField, 'AUTO1234');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(controller.config.obfuscateParam, 'AUTO1234');
+
+    await tester.tap(find.text('OPT 工坊').first);
+    await settle(tester);
+    expect(find.text('下载并自动解包'), findsOneWidget);
+    expect(find.text('处理流程'), findsNothing);
+    expect(find.text('参考与说明'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('song search matches aliases', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(() async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final result = AppController(songAliasService: _FakeSongAliasService());
+      await result.init();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      return result;
+    }))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+    expect(controller.songAliases[8], <String>['别名真爱']);
+
+    await tester.tap(find.text('歌曲解锁').first);
+    await settle(tester);
+    final search = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField &&
+          (widget.decoration?.hintText?.contains('别名') ?? false),
+    );
+    expect(search, findsOneWidget);
+    await tester.enterText(search, '别名真爱');
+    await settle(tester);
+    expect(find.text('True Love Song'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('mobile shell shows bottom navigation and core dashboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(bootController))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('把今天的舞台，调到最顺手。'), findsNothing);
+    expect(find.text('登录后开始。'), findsOneWidget);
+    expect(find.text('总览'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('更多').last);
+    await settle(tester);
+    expect(find.text('设置'), findsWidgets);
+    expect(find.text('旅行伙伴'), findsWidgets);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('about page declares GPL-3.0 and LXNS resource attribution', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(bootController))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+
+    await tester.tap(find.text('关于').first);
+    await settle(tester);
+
+    expect(find.text('关于 Ichino'), findsOneWidget);
+    expect(find.textContaining('完全免费且开源'), findsWidgets);
+    expect(find.textContaining('GPL 3 协议'), findsWidgets);
+    expect(find.textContaining('GPL-3.0'), findsWidgets);
+    expect(find.textContaining('落雪查分器'), findsWidgets);
+    expect(find.textContaining('本项目使用了来自落雪查分器的资源'), findsOneWidget);
+    expect(find.text('查看许可证要点'), findsOneWidget);
+
+    await tester.tap(find.text('查看许可证要点'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('GPL-3.0 许可证要点'), findsOneWidget);
+    expect(find.textContaining('完整法律文本以项目根目录'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, '关闭'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('GPL-3.0 许可证要点'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('mobile drawer opens the about page without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(bootController))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+
+    await tester.tap(find.text('更多').last);
+    await settle(tester);
+    final aboutItem = find.text('关于').last;
+    await tester.ensureVisible(aboutItem);
+    await tester.tap(aboutItem);
+    await settle(tester);
+    await settle(tester);
+
+    expect(find.text('关于 Ichino'), findsOneWidget);
+    expect(find.textContaining('落雪查分器'), findsWidgets);
+    expect(find.textContaining('完全免费且开源'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+}

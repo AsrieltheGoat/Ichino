@@ -1,0 +1,185 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:ichino/models/app_config.dart';
+import 'package:ichino/services/game_client.dart';
+import 'package:ichino/services/ichino_cipher.dart';
+import 'package:ichino/services/poweron_client.dart';
+import 'package:ichino/services/song_alias_service.dart';
+import 'package:ichino/state/app_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _CountingPowerOnClient extends PowerOnClient {
+  int calls = 0;
+
+  @override
+  Future<PowerOnResult> send(AppConfig config) async {
+    calls++;
+    return const PowerOnResult(
+      stat: 1,
+      uri: 'http://should.not.be.used/',
+      host: 'should.not.be.used',
+      regionId: 999,
+      regionName: 'WRONG',
+      placeId: 999,
+      placeName: 'WRONG',
+      token: 'WRONG',
+      allnetId: 'WRONG',
+      raw: <String, String>{},
+    );
+  }
+}
+
+class _FakeSongAliasService extends SongAliasService {
+  int calls = 0;
+
+  @override
+  Future<Map<int, List<String>>> fetch() async {
+    calls++;
+    return <int, List<String>>{
+      8: <String>['真爱歌', '真爱'],
+    };
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('legacy title_server_config migrates into v2 on init', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'title_server_config': jsonEncode(<String, dynamic>{
+        'titleServerUrl': 'https://maimai-gm.wahlap.com:42081/Maimai2Servlet',
+        'aesKey': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        'aesIv': 'iiiiiiiiiiiiiiii',
+        'obfuscateParam': '8bF76dE9',
+        'apiVersion': '1.55',
+        'clientId': 'A63E01C2805',
+        'regionId': 1,
+        'placeId': 1403,
+        'regionName': '北京',
+        'placeName': '测试店',
+        'aimeUrl': 'http://ai.sys-allnet.cn/wc_aime/api/get_data',
+        'aimeSalt': 'legacy-salt',
+      }),
+    });
+    final controller = AppController();
+    await controller.init();
+    expect(
+      controller.config.serverBaseUrl,
+      'https://maimai-gm.wahlap.com:42081/Maimai2Servlet',
+    );
+    expect(controller.config.httpHeaderEncryption, '1.55');
+    expect(controller.config.clientId, 'A63E01C2805');
+    expect(controller.config.regionName, '北京');
+    expect(controller.config.chimeSalt, 'legacy-salt');
+    final prefs = await SharedPreferences.getInstance();
+    final persisted = prefs.getString('ichino.config.v2');
+    expect(persisted, isNotNull);
+    final restored = AppConfig.fromJson(
+      jsonDecode(persisted!) as Map<String, dynamic>,
+    );
+    expect(restored.placeId, 1403);
+
+    controller.dispose();
+  });
+
+  test('standard ticket is limited to one per request', () async {
+    final controller = AppController();
+    final result = await controller.issueTicket(ticketId: 2, quantity: 2);
+    expect(result.ok, isFalse);
+    expect(result.message, contains('1 张'));
+    controller.dispose();
+  });
+
+  test(
+    'login does not invoke PowerOn even when legacy usePowerOn is true',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final counter = _CountingPowerOnClient();
+      late AppConfig activeConfig;
+
+      final mock = MockClient((request) async {
+        expect(
+          request.url.toString(),
+          endsWith(
+            IchinoCipher.obfuscate('UserLoginApi', activeConfig.obfuscateParam),
+          ),
+        );
+        return http.Response.bytes(
+          IchinoCipher.encodeGameRequest(<String, dynamic>{
+            'returnCode': 1,
+            'loginId': 77,
+            'loginDateTime': 1700000000,
+          }, activeConfig),
+          200,
+          headers: <String, String>{
+            'set-cookie': 'JSESSIONID=testcookie; Path=/',
+          },
+        );
+      });
+
+      final controller = AppController(
+        gameClient: GameClient(httpClient: mock),
+        powerOnClient: counter,
+      );
+      await controller.init();
+      activeConfig = controller.config.copyWith(
+        serverBaseUrl: IchinoDefaults.serverBaseUrl,
+        aesKey: IchinoDefaults.aesKey,
+        aesIv: IchinoDefaults.aesIv,
+        obfuscateParam: IchinoDefaults.obfuscateParam,
+        httpHeaderEncryption: IchinoDefaults.httpHeaderEncryption,
+        userId: 123456,
+        accessCode: '12345678901234567890',
+        clientId: 'CLIENT-1',
+        regionId: 1,
+        placeId: 1,
+        powerOnUrl: IchinoDefaults.powerOnUrl,
+        powerOnVersion: '1.60',
+        usePowerOn: true,
+      );
+      await controller.updateConfig(activeConfig);
+
+      final ok = await controller.login();
+      expect(ok, isTrue);
+      expect(counter.calls, 0);
+      expect(controller.inCooldown, isTrue);
+
+      await controller.powerOnFetch();
+      expect(counter.calls, 1);
+
+      controller.dispose();
+    },
+  );
+
+  test('controller stays idle without periodic notifications', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final controller = AppController(songAliasService: _FakeSongAliasService());
+    await controller.init();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+    await Future<void>.delayed(const Duration(milliseconds: 850));
+
+    expect(notifications, 0);
+    controller.dispose();
+  });
+
+  test('song aliases are fetched and cached at startup', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final service = _FakeSongAliasService();
+    final controller = AppController(songAliasService: service);
+    await controller.init();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(controller.songAliases[8], <String>['真爱歌', '真爱']);
+    expect(service.calls, 1);
+    await controller.refreshSongAliases();
+    expect(service.calls, 1);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('ichino.songAliases.v1'), contains('真爱歌'));
+    controller.dispose();
+  });
+}

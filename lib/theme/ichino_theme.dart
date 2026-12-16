@@ -1,0 +1,450 @@
+import 'package:flutter/material.dart';
+
+class IchinoPalette {
+  static const Color blue = Color(0xFF1F4BFF);
+  static const Color blueBright = Color(0xFF5C82FF);
+  static const Color blueSoft = Color(0xFFDCE6FF);
+  static const Color blueDeep = Color(0xFF0B2A8A);
+  static const Color ink = Color(0xFF08090C);
+}
+
+const List<String> _cjkFallback = <String>[
+  'Microsoft YaHei UI',
+  'Microsoft YaHei',
+  'PingFang SC',
+  'Heiti SC',
+  'Noto Sans CJK SC',
+  'Source Han Sans SC',
+  'sans-serif',
+];
+
+TextStyle _style(
+  double size,
+  FontWeight weight,
+  double height, {
+  double spacing = 0,
+  Color? color,
+}) {
+  return TextStyle(
+    fontFamily: 'Outfit',
+    fontFamilyFallback: _cjkFallback,
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: spacing,
+    color: color,
+  );
+}
+
+class IchinoTheme {
+  static ColorScheme lightScheme() {
+    const base = ColorScheme.light(
+      primary: IchinoPalette.blue,
+      onPrimary: Colors.white,
+      primaryContainer: Color(0xFFDCE6FF),
+      onPrimaryContainer: Color(0xFF0B2A8A),
+      secondary: Color(0xFF2447C7),
+      onSecondary: Colors.white,
+      secondaryContainer: Color(0xFFCFDDFF),
+      onSecondaryContainer: Color(0xFF0A1D55),
+      tertiary: Color(0xFF4F69C8),
+      onTertiary: Colors.white,
+      tertiaryContainer: Color(0xFFDFE5FF),
+      onTertiaryContainer: Color(0xFF10205C),
+      error: Color(0xFF263B86),
+      onError: Colors.white,
+      errorContainer: Color(0xFFDCE3FF),
+      onErrorContainer: Color(0xFF0C1B4D),
+      surface: Color(0xFFFCFDFF),
+      onSurface: Color(0xFF0B0D12),
+      surfaceContainerLowest: Color(0xFFFFFFFF),
+      surfaceContainerLow: Color(0xFFF3F6FF),
+      surfaceContainer: Color(0xFFEDF1FF),
+      surfaceContainerHigh: Color(0xFFE5EBFF),
+      surfaceContainerHighest: Color(0xFFDCE4FF),
+      onSurfaceVariant: Color(0xFF47516A),
+      outline: Color(0xFF7883A0),
+      outlineVariant: Color(0xFFC6D0EA),
+      inverseSurface: Color(0xFF1A2237),
+      onInverseSurface: Color(0xFFF0F4FF),
+      inversePrimary: Color(0xFFA8C0FF),
+      surfaceTint: Color(0xFF1F4BFF),
+    );
+    return base;
+  }
+
+  static ColorScheme darkScheme() {
+    const base = ColorScheme.dark(
+      primary: Color(0xFFAEC6FF),
+      onPrimary: Color(0xFF002E8A),
+      primaryContainer: Color(0xFF2347A8),
+      onPrimaryContainer: Color(0xFFDCE6FF),
+      secondary: Color(0xFFB7C9FF),
+      onSecondary: Color(0xFF12316D),
+      secondaryContainer: Color(0xFF243E75),
+      onSecondaryContainer: Color(0xFFD9E4FF),
+      tertiary: Color(0xFFC1D0FF),
+      onTertiary: Color(0xFF23305B),
+      tertiaryContainer: Color(0xFF374B7A),
+      onTertiaryContainer: Color(0xFFDAE5FF),
+      error: Color(0xFFB4C8FF),
+      onError: Color(0xFF0C235E),
+      errorContainer: Color(0xFF28407F),
+      onErrorContainer: Color(0xFFDCE4FF),
+      surface: Color(0xFF070A0F),
+      onSurface: Color(0xFFE8ECF5),
+      surfaceContainerLowest: Color(0xFF05070B),
+      surfaceContainerLow: Color(0xFF0B101A),
+      surfaceContainer: Color(0xFF101725),
+      surfaceContainerHigh: Color(0xFF171F30),
+      surfaceContainerHighest: Color(0xFF1E2A3E),
+      onSurfaceVariant: Color(0xFFB9C4DB),
+      outline: Color(0xFF8C99B5),
+      outlineVariant: Color(0xFF3A4760),
+      inverseSurface: Color(0xFFE8ECF5),
+      onInverseSurface: Color(0xFF151B28),
+      inversePrimary: Color(0xFF315EF5),
+      surfaceTint: Color(0xFFAEC6FF),
+    );
+    return base;
+  }
+
+  static TextTheme textTheme(ColorScheme scheme) {
+    final onSurface = scheme.onSurface;
+    final onVariant = scheme.onSurfaceVariant;
+    return TextTheme(
+      displayLarge: _style(
+        64,
+        FontWeight.w800,
+        1.02,
+        spacing: -2.4,
+        color: onSurface,
+      ),
+      displayMedium: _style(
+        48,
+        FontWeight.w800,
+        1.05,
+        spacing: -1.8,
+        color: onSurface,
+      ),
+      displaySmall: _style(
+        38,
+        FontWeight.w800,
+        1.08,
+        spacing: -1.2,
+        color: onSurface,
+      ),
+      headlineLarge: _style(
+        34,
+        FontWeight.w800,
+        1.12,
+        spacing: -0.9,
+        color: onSurface,
+      ),
+      headlineMedium: _style(
+        28,
+        FontWeight.w800,
+        1.16,
+        spacing: -0.7,
+        color: onSurface,
+      ),
+      headlineSmall: _style(
+        24,
+        FontWeight.w700,
+        1.2,
+        spacing: -0.4,
+        color: onSurface,
+      ),
+      titleLarge: _style(
+        20,
+        FontWeight.w700,
+        1.28,
+        spacing: -0.2,
+        color: onSurface,
+      ),
+      titleMedium: _style(16, FontWeight.w700, 1.35, color: onSurface),
+      titleSmall: _style(14, FontWeight.w700, 1.35, color: onSurface),
+      bodyLarge: _style(16, FontWeight.w500, 1.6, color: onSurface),
+      bodyMedium: _style(14, FontWeight.w500, 1.55, color: onSurface),
+      bodySmall: _style(12, FontWeight.w500, 1.5, color: onVariant),
+      labelLarge: _style(
+        14,
+        FontWeight.w700,
+        1.2,
+        spacing: 0.1,
+        color: onSurface,
+      ),
+      labelMedium: _style(
+        12,
+        FontWeight.w700,
+        1.2,
+        spacing: 0.2,
+        color: onVariant,
+      ),
+      labelSmall: _style(
+        11,
+        FontWeight.w700,
+        1.15,
+        spacing: 0.4,
+        color: onVariant,
+      ),
+    );
+  }
+
+  static ThemeData build({required Brightness brightness}) {
+    final scheme = brightness == Brightness.dark ? darkScheme() : lightScheme();
+    final text = textTheme(scheme);
+    final isDark = brightness == Brightness.dark;
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: scheme.surface,
+      fontFamily: 'Outfit',
+      textTheme: text,
+      visualDensity: VisualDensity.standard,
+      splashFactory: InkSparkle.splashFactory,
+    );
+    return base.copyWith(
+      cardTheme: CardThemeData(
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        color: scheme.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        clipBehavior: Clip.antiAlias,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: scheme.surfaceContainerLowest,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 16,
+        ),
+        hintStyle: text.bodyMedium?.copyWith(color: scheme.outline),
+        labelStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+        floatingLabelStyle: text.labelMedium?.copyWith(color: scheme.primary),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.7),
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: scheme.primary, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: scheme.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: scheme.error, width: 2),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
+          shape: const StadiumBorder(),
+          textStyle: _style(15, FontWeight.w800, 1.1, spacing: 0.1),
+          elevation: 0,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+          shape: const StadiumBorder(),
+          side: BorderSide(color: scheme.outlineVariant),
+          textStyle: _style(15, FontWeight.w700, 1.1),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          shape: const StadiumBorder(),
+          textStyle: _style(14, FontWeight.w700, 1.2),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(44, 44),
+          shape: const StadiumBorder(),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: scheme.surfaceContainerHigh,
+        selectedColor: scheme.primaryContainer,
+        disabledColor: scheme.surfaceContainerHigh.withValues(alpha: 0.5),
+        side: BorderSide.none,
+        shape: const StadiumBorder(),
+        labelStyle: text.labelMedium,
+        secondaryLabelStyle: text.labelMedium?.copyWith(
+          color: scheme.onPrimaryContainer,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        showCheckmark: false,
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: Colors.transparent,
+        indicatorColor: scheme.primaryContainer,
+        selectedIconTheme: IconThemeData(
+          color: scheme.onPrimaryContainer,
+          size: 24,
+        ),
+        unselectedIconTheme: IconThemeData(
+          color: scheme.onSurfaceVariant,
+          size: 22,
+        ),
+        selectedLabelTextStyle: text.labelLarge?.copyWith(
+          color: scheme.onSurface,
+        ),
+        unselectedLabelTextStyle: text.labelMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+        useIndicator: true,
+        indicatorShape: const StadiumBorder(),
+        minWidth: 72,
+        groupAlignment: -1,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: scheme.surfaceContainerLow,
+        indicatorColor: scheme.primaryContainer,
+        elevation: 0,
+        height: 72,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return text.labelMedium?.copyWith(
+            color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected
+                ? scheme.onPrimaryContainer
+                : scheme.onSurfaceVariant,
+          );
+        }),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: scheme.inverseSurface,
+        contentTextStyle: text.bodyMedium?.copyWith(
+          color: scheme.onInverseSurface,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        elevation: 4,
+        insetPadding: const EdgeInsets.all(16),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
+        titleTextStyle: text.headlineSmall,
+        contentTextStyle: text.bodyMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: scheme.outlineVariant.withValues(alpha: 0.55),
+        thickness: 1,
+        space: 1,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: scheme.primary,
+        linearTrackColor: scheme.surfaceContainerHighest,
+        linearMinHeight: 8,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: scheme.inverseSurface,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        textStyle: text.bodySmall?.copyWith(color: scheme.onInverseSurface),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbVisibility: WidgetStateProperty.all(false),
+        radius: const Radius.circular(8),
+        thumbColor: WidgetStateProperty.all(scheme.outlineVariant),
+        thickness: WidgetStateProperty.all(6),
+      ),
+      extensions: <ThemeExtension<dynamic>>[
+        IchinoExtra(
+          hero: isDark ? const Color(0xFF04060A) : IchinoPalette.ink,
+          heroAccent: isDark
+              ? const Color(0xFF9CB4FF)
+              : IchinoPalette.blueBright,
+          heroMint: isDark ? const Color(0xFFA8C0FF) : const Color(0xFF4F69C8),
+          heroLemon: isDark ? const Color(0xFFDCE6FF) : const Color(0xFFDCE6FF),
+          heroText: const Color(0xFFF5F8FF),
+        ),
+      ],
+    );
+  }
+}
+
+@immutable
+class IchinoExtra extends ThemeExtension<IchinoExtra> {
+  const IchinoExtra({
+    required this.hero,
+    required this.heroAccent,
+    required this.heroMint,
+    required this.heroLemon,
+    required this.heroText,
+  });
+
+  final Color hero;
+  final Color heroAccent;
+  final Color heroMint;
+  final Color heroLemon;
+  final Color heroText;
+
+  @override
+  IchinoExtra copyWith({
+    Color? hero,
+    Color? heroAccent,
+    Color? heroMint,
+    Color? heroLemon,
+    Color? heroText,
+  }) {
+    return IchinoExtra(
+      hero: hero ?? this.hero,
+      heroAccent: heroAccent ?? this.heroAccent,
+      heroMint: heroMint ?? this.heroMint,
+      heroLemon: heroLemon ?? this.heroLemon,
+      heroText: heroText ?? this.heroText,
+    );
+  }
+
+  @override
+  IchinoExtra lerp(covariant IchinoExtra? other, double t) {
+    if (other == null) return this;
+    return IchinoExtra(
+      hero: Color.lerp(hero, other.hero, t)!,
+      heroAccent: Color.lerp(heroAccent, other.heroAccent, t)!,
+      heroMint: Color.lerp(heroMint, other.heroMint, t)!,
+      heroLemon: Color.lerp(heroLemon, other.heroLemon, t)!,
+      heroText: Color.lerp(heroText, other.heroText, t)!,
+    );
+  }
+}
