@@ -54,7 +54,11 @@ class AppConfig {
     this.chimeEndpoint = '',
     this.chimeSalt = '',
     this.themeMode = 'system',
+    this.themeColor = defaultThemeColor,
   });
+
+  static const String defaultThemeColor = '#1F4BFF';
+  static const String systemThemeColor = 'system';
 
   final String serverBaseUrl;
   final String aesKey;
@@ -88,6 +92,22 @@ class AppConfig {
 
   /// system / light / dark
   final String themeMode;
+
+  /// 主题种子色，6 位十六进制 RGB，例如 `#1F4BFF`。
+  final String themeColor;
+
+  static String normalizeThemeColor(
+    String raw, {
+    String fallback = defaultThemeColor,
+  }) {
+    var value = raw.trim();
+    if (value.toLowerCase() == systemThemeColor) return systemThemeColor;
+    if (value.startsWith('#')) value = value.substring(1);
+    if (RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(value)) {
+      return '#${value.toUpperCase()}';
+    }
+    return fallback;
+  }
 
   static int _asInt(Object? value, int fallback) {
     if (value is int) return value;
@@ -157,6 +177,10 @@ class AppConfig {
       chimeEndpoint: _asString(json['chimeEndpoint'], d.chimeEndpoint),
       chimeSalt: _asString(json['chimeSalt'], d.chimeSalt),
       themeMode: _asString(json['themeMode'], d.themeMode),
+      themeColor: normalizeThemeColor(
+        _asString(json['themeColor'], d.themeColor),
+        fallback: d.themeColor,
+      ),
     );
   }
 
@@ -261,6 +285,7 @@ class AppConfig {
     'chimeEndpoint': chimeEndpoint,
     'chimeSalt': chimeSalt,
     'themeMode': themeMode,
+    'themeColor': themeColor,
   };
 
   Map<String, dynamic> toLegacyJson() => <String, dynamic>{
@@ -310,6 +335,7 @@ class AppConfig {
     String? chimeEndpoint,
     String? chimeSalt,
     String? themeMode,
+    String? themeColor,
   }) {
     return AppConfig(
       serverBaseUrl: serverBaseUrl ?? this.serverBaseUrl,
@@ -339,6 +365,7 @@ class AppConfig {
       chimeEndpoint: chimeEndpoint ?? this.chimeEndpoint,
       chimeSalt: chimeSalt ?? this.chimeSalt,
       themeMode: themeMode ?? this.themeMode,
+      themeColor: themeColor ?? this.themeColor,
     );
   }
 

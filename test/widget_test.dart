@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ichino/main.dart';
 import 'package:ichino/services/song_alias_service.dart';
@@ -70,6 +71,80 @@ void main() {
     expect(find.text('处理流程'), findsNothing);
     expect(find.text('参考与说明'), findsNothing);
 
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('settings changes theme color and opens the MiuiX picker', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(bootController))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+
+    await tester.tap(find.text('设置').first);
+    await settle(tester);
+
+    final purple = find.byTooltip('紫色');
+    await tester.ensureVisible(purple);
+    await tester.pump();
+    await tester.tap(purple);
+    await tester.pump(const Duration(milliseconds: 320));
+    await tester.pump();
+    expect(controller.config.themeColor, '#7C4DFF');
+
+    final custom = find.text('自定义');
+    await tester.ensureVisible(custom);
+    await tester.pump();
+    await tester.tap(custom);
+    await tester.pumpAndSettle();
+    expect(find.text('自定义主题色'), findsOneWidget);
+    expect(find.byType(MiuixColorPicker), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(find.byType(MiuixColorPicker), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('mobile settings theme color dialog fits without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(bootController))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+
+    await tester.tap(find.text('更多').last);
+    await settle(tester);
+    final settingsItem = find.text('设置').last;
+    await tester.ensureVisible(settingsItem);
+    await tester.tap(settingsItem);
+    await settle(tester);
+
+    final custom = find.text('自定义');
+    await tester.ensureVisible(custom);
+    await tester.pump();
+    await tester.tap(custom);
+    await tester.pumpAndSettle();
+    expect(find.text('自定义主题色'), findsOneWidget);
+    expect(find.byType(MiuixColorPicker), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
   });

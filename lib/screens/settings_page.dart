@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 import '../models/app_config.dart';
 import '../models/log_entry.dart';
 import '../state/app_controller.dart';
+import '../theme/ichino_theme.dart';
 import '../widgets/ichino_widgets.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -18,10 +20,23 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  static const List<(String, Color)> _themePresets = <(String, Color)>[
+    ('蓝色', Color(0xFF1F4BFF)),
+    ('青色', Color(0xFF0097A7)),
+    ('绿色', Color(0xFF19A974)),
+    ('紫色', Color(0xFF7C4DFF)),
+    ('玫红', Color(0xFFE91E63)),
+    ('橙色', Color(0xFFFF6D00)),
+    ('金色', Color(0xFFC79A00)),
+    ('灰色', Color(0xFF546E7A)),
+  ];
+
   final Map<String, TextEditingController> _edit =
       <String, TextEditingController>{};
   late bool _isContinue;
   late String _themeMode;
+  late String _themeColor;
+  Color? _monetAccent;
   bool _obscureKey = true;
   bool _obscureIv = true;
   Timer? _autoSaveTimer;
@@ -33,6 +48,13 @@ class _SettingsPageState extends State<SettingsPage> {
   void initState() {
     super.initState();
     _loadFromConfig();
+    _loadMonetColor();
+  }
+
+  Future<void> _loadMonetColor() async {
+    final accent = await IchinoTheme.systemAccentColor();
+    if (!mounted) return;
+    setState(() => _monetAccent = accent);
   }
 
   @override
@@ -82,6 +104,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _put('chimeSalt', config.chimeSalt);
     _isContinue = config.isContinue;
     _themeMode = config.themeMode;
+    _themeColor = config.themeColor;
   }
 
   void _reload() {
@@ -118,6 +141,7 @@ class _SettingsPageState extends State<SettingsPage> {
       chimeEndpoint: _edit['chimeEndpoint']!.text.trim(),
       chimeSalt: _edit['chimeSalt']!.text.trim(),
       themeMode: _themeMode,
+      themeColor: _themeColor,
     );
   }
 
@@ -194,6 +218,11 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final monetSelected = _themeColor == AppConfig.systemThemeColor;
+    final themePreviewColor = monetSelected
+        ? (_monetAccent ?? IchinoTheme.defaultSeed)
+        : IchinoTheme.colorFromHex(_themeColor);
+    final themeColorLabel = monetSelected ? '跟随系统' : _themeColor;
     return PageFrame(
       children: <Widget>[
         _section(
@@ -300,15 +329,80 @@ class _SettingsPageState extends State<SettingsPage> {
           context,
           icon: Icons.palette_rounded,
           title: '外观',
-          subtitle: '选择浅色、深色或跟随系统。',
+          subtitle: '选择主题模式与主题色。',
           children: <Widget>[
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                _themeChip('跟随系统', 'system', Icons.brightness_auto_rounded),
-                _themeChip('浅色', 'light', Icons.light_mode_rounded),
-                _themeChip('深色', 'dark', Icons.dark_mode_rounded),
+                Text('主题模式', style: theme.textTheme.labelMedium),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: <Widget>[
+                    _themeChip('跟随系统', 'system', Icons.brightness_auto_rounded),
+                    _themeChip('浅色', 'light', Icons.light_mode_rounded),
+                    _themeChip('深色', 'dark', Icons.dark_mode_rounded),
+                  ],
+                ),
+              ],
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Text('主题色', style: theme.textTheme.labelMedium),
+                    const SizedBox(width: 10),
+                    Icon(Icons.circle, size: 12, color: themePreviewColor),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        themeColorLabel,
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: _pickCustomThemeColor,
+                      icon: const Icon(Icons.colorize_rounded, size: 16),
+                      label: const Text('自定义'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    if (_monetAccent != null)
+                      ChoiceChip(
+                        avatar: Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 16,
+                          color: _monetAccent,
+                        ),
+                        label: const Text('跟随系统配色'),
+                        selected: monetSelected,
+                        onSelected: (_) => _applySystemThemeColor(),
+                      ),
+                    ..._themePresets.map(
+                      (preset) => _themeColorSwatch(preset.$1, preset.$2),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Material 与 MiuiX 同步生效。',
+                  style: theme.textTheme.bodySmall,
+                ),
               ],
             ),
           ],
@@ -369,6 +463,128 @@ class _SettingsPageState extends State<SettingsPage> {
         setState(() => _themeMode = value);
         _scheduleAutoSave();
       },
+    );
+  }
+
+  void _applyThemeColor(Color color) {
+    final next = IchinoTheme.colorToHex(color);
+    if (_themeColor == next) return;
+    setState(() => _themeColor = next);
+    _scheduleAutoSave();
+  }
+
+  void _applySystemThemeColor() {
+    if (_monetAccent == null) return;
+    if (_themeColor == AppConfig.systemThemeColor) return;
+    setState(() => _themeColor = AppConfig.systemThemeColor);
+    _scheduleAutoSave();
+  }
+
+  Future<void> _pickCustomThemeColor() async {
+    var draft = IchinoTheme.colorFromHex(_themeColor);
+    final picked = await showDialog<Color>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final theme = Theme.of(context);
+            final color = draft;
+            return AlertDialog(
+              title: const Text('自定义主题色'),
+              content: SizedBox(
+                width: 400,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: theme.colorScheme.outlineVariant,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            IchinoTheme.colorToHex(color),
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      MiuixColorPicker(
+                        color: color,
+                        onColorChanged: (next) {
+                          setDialogState(() => draft = next);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('取消'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(draft),
+                  child: const Text('应用'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      _applyThemeColor(picked);
+    }
+  }
+
+  Widget _themeColorSwatch(String label, Color color) {
+    final theme = Theme.of(context);
+    final current = IchinoTheme.colorFromHex(_themeColor);
+    final selected = current.toARGB32() == color.toARGB32();
+    final checkColor = color.computeLuminance() > 0.55
+        ? Colors.black
+        : Colors.white;
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        label: label,
+        selected: selected,
+        button: true,
+        child: InkWell(
+          onTap: () => _applyThemeColor(color),
+          customBorder: const CircleBorder(),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected
+                    ? theme.colorScheme.onSurface
+                    : theme.colorScheme.outlineVariant.withValues(alpha: 0.65),
+                width: selected ? 3 : 1,
+              ),
+            ),
+            child: selected
+                ? Icon(Icons.check_rounded, size: 18, color: checkColor)
+                : null,
+          ),
+        ),
+      ),
     );
   }
 

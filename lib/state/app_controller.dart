@@ -409,7 +409,10 @@ class AppController extends ChangeNotifier {
           accessCode: _config.accessCode,
         );
       }
-      merged = merged.copyWith(themeMode: _config.themeMode);
+      merged = merged.copyWith(
+        themeMode: _config.themeMode,
+        themeColor: _config.themeColor,
+      );
       await updateConfig(merged);
       addLog(LogLevel.success, '配置已导入', '已导入兼容配置');
       return true;
@@ -423,6 +426,15 @@ class AppController extends ChangeNotifier {
   Future<void> setThemeMode(String mode) async {
     if (_config.themeMode == mode) return;
     await updateConfig(_config.copyWith(themeMode: mode));
+  }
+
+  Future<void> setThemeColor(String color) async {
+    final normalized = AppConfig.normalizeThemeColor(
+      color,
+      fallback: _config.themeColor,
+    );
+    if (_config.themeColor == normalized) return;
+    await updateConfig(_config.copyWith(themeColor: normalized));
   }
 
   String? writeBlockedReason({bool allowTicketDestroy = false}) {

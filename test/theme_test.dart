@@ -1,0 +1,71 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_miuix/miuix.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ichino/models/app_config.dart';
+import 'package:ichino/theme/ichino_theme.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('custom seed color drives both Material and MiuiX themes', () {
+    const seed = Color(0xFF7C4DFF);
+    final light = IchinoTheme.build(
+      brightness: Brightness.light,
+      seedColor: seed,
+    );
+    final dark = IchinoTheme.build(
+      brightness: Brightness.dark,
+      seedColor: seed,
+    );
+    final defaultLight = IchinoTheme.build(brightness: Brightness.light);
+
+    expect(light.colorScheme.primary, isNot(defaultLight.colorScheme.primary));
+    expect(dark.brightness, Brightness.dark);
+    expect(dark.colorScheme.surface, IchinoTheme.darkScheme().surface);
+    expect(IchinoTheme.colorToHex(seed), '#7C4DFF');
+    expect(IchinoTheme.colorFromHex('#7c4dff'), seed);
+
+    final miuix = IchinoTheme.miuix(
+      brightness: Brightness.light,
+      seedColor: seed,
+    );
+    final expected = miuixColorsFromSeed(
+      seed: seed,
+      paletteStyle: MiuixThemePaletteStyle.tonalSpot,
+      dark: false,
+    );
+    expect(miuix.brightness, Brightness.light);
+    expect(miuix.colors.primary, expected.primary);
+    expect(
+      miuix.colors.primary,
+      isNot(IchinoTheme.miuix(brightness: Brightness.light).colors.primary),
+    );
+  });
+
+  test('AppConfig normalizes and persists hex and system theme colors', () {
+    expect(AppConfig.normalizeThemeColor('7c4dff'), '#7C4DFF');
+    expect(AppConfig.normalizeThemeColor('#abc'), AppConfig.defaultThemeColor);
+    expect(AppConfig.normalizeThemeColor('SYSTEM'), AppConfig.systemThemeColor);
+
+    final config = const AppConfig(
+      themeMode: 'dark',
+      themeColor: '#7C4DFF',
+    ).copyWith(themeColor: AppConfig.systemThemeColor);
+    final restored = AppConfig.fromJson(config.toJson());
+    expect(restored.themeMode, 'dark');
+    expect(restored.themeColor, AppConfig.systemThemeColor);
+
+    final invalid = AppConfig.fromJson(<String, dynamic>{
+      ...config.toJson(),
+      'themeColor': 'not-a-color',
+    });
+    expect(invalid.themeColor, AppConfig.defaultThemeColor);
+  });
+
+  test('Monet system accent is not exposed on non-Android platforms', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    expect(await IchinoTheme.systemAccentColor(), isNull);
+  });
+}

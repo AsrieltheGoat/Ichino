@@ -34,7 +34,7 @@ Future<void> initWindowFrame() async {
     const options = WindowOptions(
       title: 'Ichino 2.0.0',
       size: Size(1360, 880),
-      minimumSize: Size(720, 620),
+      minimumSize: Size(512, 620),
       titleBarStyle: TitleBarStyle.hidden,
       windowButtonVisibility: false,
     );

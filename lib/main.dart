@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_miuix/miuix.dart';
 
+import 'models/app_config.dart';
 import 'screens/home_shell.dart';
 import 'state/app_controller.dart';
 import 'theme/ichino_theme.dart';
@@ -26,14 +28,10 @@ class IchinoApp extends StatefulWidget {
 }
 
 class _IchinoAppState extends State<IchinoApp> {
-  late final ThemeData _lightTheme = IchinoTheme.build(
-    brightness: Brightness.light,
-  );
-  late final ThemeData _darkTheme = IchinoTheme.build(
-    brightness: Brightness.dark,
-  );
   late String _themeMode;
+  late String _themeColor;
   late bool _initialized;
+  Color? _monetSeed;
 
   AppController get controller => widget.controller;
 
@@ -42,6 +40,7 @@ class _IchinoAppState extends State<IchinoApp> {
     super.initState();
     _readControllerState();
     controller.addListener(_onControllerChanged);
+    _syncSystemColor();
   }
 
   @override
@@ -51,6 +50,7 @@ class _IchinoAppState extends State<IchinoApp> {
       oldWidget.controller.removeListener(_onControllerChanged);
       _readControllerState();
       controller.addListener(_onControllerChanged);
+      _syncSystemColor();
     }
   }
 
@@ -62,18 +62,39 @@ class _IchinoAppState extends State<IchinoApp> {
 
   void _readControllerState() {
     _themeMode = controller.config.themeMode;
+    _themeColor = controller.config.themeColor;
     _initialized = controller.initialized;
   }
 
   /// 只关心主题与初始化状态；冷却倒计时、日志等变化不再重建整个 MaterialApp。
   void _onControllerChanged() {
     final nextTheme = controller.config.themeMode;
+    final nextColor = controller.config.themeColor;
     final nextInitialized = controller.initialized;
-    if (nextTheme == _themeMode && nextInitialized == _initialized) return;
+    if (nextTheme == _themeMode &&
+        nextColor == _themeColor &&
+        nextInitialized == _initialized) {
+      return;
+    }
+    final colorChanged = nextColor != _themeColor;
     setState(() {
       _themeMode = nextTheme;
+      _themeColor = nextColor;
       _initialized = nextInitialized;
     });
+    if (colorChanged) _syncSystemColor();
+  }
+
+  Future<void> _syncSystemColor() async {
+    if (_themeColor != AppConfig.systemThemeColor) {
+      if (_monetSeed != null) {
+        setState(() => _monetSeed = null);
+      }
+      return;
+    }
+    final accent = await IchinoTheme.systemAccentColor();
+    if (!mounted || _themeColor != AppConfig.systemThemeColor) return;
+    setState(() => _monetSeed = accent);
   }
 
   ThemeMode get _materialThemeMode {
@@ -89,16 +110,40 @@ class _IchinoAppState extends State<IchinoApp> {
 
   @override
   Widget build(BuildContext context) {
+    final seedColor = _themeColor == AppConfig.systemThemeColor
+        ? (_monetSeed ?? IchinoTheme.defaultSeed)
+        : IchinoTheme.colorFromHex(_themeColor);
+    final lightTheme = IchinoTheme.build(
+      brightness: Brightness.light,
+      seedColor: seedColor,
+    );
+    final darkTheme = IchinoTheme.build(
+      brightness: Brightness.dark,
+      seedColor: seedColor,
+    );
+    final themeMode = _materialThemeMode;
     return MaterialApp(
       title: 'Ichino · 2.0.0',
       debugShowCheckedModeBanner: false,
-      theme: _lightTheme,
-      darkTheme: _darkTheme,
-      themeMode: _materialThemeMode,
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: themeMode,
       themeAnimationDuration: const Duration(milliseconds: 350),
       themeAnimationCurve: Curves.easeOutCubic,
-      builder: (context, child) =>
-          WindowFrame(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) {
+        final platformBrightness =
+            MediaQuery.maybeOf(context)?.platformBrightness ??
+            WidgetsBinding.instance.platformDispatcher.platformBrightness;
+        final brightness = switch (themeMode) {
+          ThemeMode.light => Brightness.light,
+          ThemeMode.dark => Brightness.dark,
+          ThemeMode.system => platformBrightness,
+        };
+        return MiuixTheme(
+          data: IchinoTheme.miuix(brightness: brightness, seedColor: seedColor),
+          child: WindowFrame(child: child ?? const SizedBox.shrink()),
+        );
+      },
       locale: const Locale('zh', 'CN'),
       supportedLocales: const <Locale>[Locale('zh', 'CN'), Locale('en')],
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[

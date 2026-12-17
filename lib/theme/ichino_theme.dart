@@ -1,4 +1,7 @@
+import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 class IchinoPalette {
   static const Color blue = Color(0xFF1F4BFF);
@@ -37,7 +40,60 @@ TextStyle _style(
 }
 
 class IchinoTheme {
-  static ColorScheme lightScheme() {
+  static const Color defaultSeed = IchinoPalette.blue;
+
+  static Color colorFromHex(String value) {
+    var raw = value.trim();
+    if (raw.startsWith('#')) raw = raw.substring(1);
+    if (raw.length != 6 || !RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(raw)) {
+      return defaultSeed;
+    }
+    return Color(0xFF000000 | int.parse(raw, radix: 16));
+  }
+
+  static String colorToHex(Color color) =>
+      '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+  /// Android 12+ 的 Monet 系统取色种子；其他平台、旧系统或读取失败时返回 null。
+  static Future<Color?> systemAccentColor() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
+    try {
+      final palette = await DynamicColorPlugin.getCorePalette();
+      if (palette == null) return null;
+      return Color(palette.primary.get(40));
+    } on Object {
+      return null;
+    }
+  }
+
+  static ColorScheme _seededScheme(Brightness brightness, Color seedColor) {
+    final generated = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: brightness,
+      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    );
+    final base = brightness == Brightness.dark ? darkScheme() : lightScheme();
+    return generated.copyWith(
+      surface: base.surface,
+      onSurface: base.onSurface,
+      onSurfaceVariant: base.onSurfaceVariant,
+      outline: base.outline,
+      outlineVariant: base.outlineVariant,
+      surfaceContainerLowest: base.surfaceContainerLowest,
+      surfaceContainerLow: base.surfaceContainerLow,
+      surfaceContainer: base.surfaceContainer,
+      surfaceContainerHigh: base.surfaceContainerHigh,
+      surfaceContainerHighest: base.surfaceContainerHighest,
+      inverseSurface: base.inverseSurface,
+      onInverseSurface: base.onInverseSurface,
+      surfaceTint: generated.primary,
+    );
+  }
+
+  static ColorScheme lightScheme({Color seedColor = defaultSeed}) {
+    if (seedColor != defaultSeed) {
+      return _seededScheme(Brightness.light, seedColor);
+    }
     const base = ColorScheme.light(
       primary: IchinoPalette.blue,
       onPrimary: Colors.white,
@@ -73,7 +129,10 @@ class IchinoTheme {
     return base;
   }
 
-  static ColorScheme darkScheme() {
+  static ColorScheme darkScheme({Color seedColor = defaultSeed}) {
+    if (seedColor != defaultSeed) {
+      return _seededScheme(Brightness.dark, seedColor);
+    }
     const base = ColorScheme.dark(
       primary: Color(0xFFAEC6FF),
       onPrimary: Color(0xFF002E8A),
@@ -191,8 +250,13 @@ class IchinoTheme {
     );
   }
 
-  static ThemeData build({required Brightness brightness}) {
-    final scheme = brightness == Brightness.dark ? darkScheme() : lightScheme();
+  static ThemeData build({
+    required Brightness brightness,
+    Color seedColor = defaultSeed,
+  }) {
+    final scheme = brightness == Brightness.dark
+        ? darkScheme(seedColor: seedColor)
+        : lightScheme(seedColor: seedColor);
     final text = textTheme(scheme);
     final isDark = brightness == Brightness.dark;
     final base = ThemeData(
@@ -391,14 +455,32 @@ class IchinoTheme {
       extensions: <ThemeExtension<dynamic>>[
         IchinoExtra(
           hero: isDark ? const Color(0xFF04060A) : IchinoPalette.ink,
-          heroAccent: isDark
-              ? const Color(0xFF9CB4FF)
-              : IchinoPalette.blueBright,
-          heroMint: isDark ? const Color(0xFFA8C0FF) : const Color(0xFF4F69C8),
-          heroLemon: isDark ? const Color(0xFFDCE6FF) : const Color(0xFFDCE6FF),
+          heroAccent: Color.lerp(
+            seedColor,
+            Colors.white,
+            isDark ? 0.55 : 0.35,
+          )!,
+          heroMint: Color.lerp(seedColor, Colors.white, isDark ? 0.7 : 0.55)!,
+          heroLemon: Color.lerp(seedColor, Colors.white, 0.8)!,
           heroText: const Color(0xFFF5F8FF),
         ),
       ],
+    );
+  }
+
+  /// 与 Material 主题使用同一主题色与当前明暗，供 MiuiX 组件读取。
+  static MiuixThemeData miuix({
+    required Brightness brightness,
+    Color seedColor = defaultSeed,
+  }) {
+    return MiuixThemeData(
+      colors: miuixColorsFromSeed(
+        seed: seedColor,
+        paletteStyle: MiuixThemePaletteStyle.tonalSpot,
+        dark: brightness == Brightness.dark,
+      ),
+      textStyles: defaultTextStyles(),
+      brightness: brightness,
     );
   }
 }
