@@ -11,7 +11,7 @@ class MappingRepository {
     final text = await rootBundle.loadString(assetPath);
     final decoded = jsonDecode(text);
     if (decoded is! Map) {
-      throw const FormatException('A000 mapping format is invalid');
+      throw const FormatException('mapping 格式无效');
     }
     return A000Mapping.fromJson(decoded.cast<String, dynamic>());
   }

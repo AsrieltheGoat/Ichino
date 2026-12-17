@@ -282,7 +282,7 @@ class _OptPageState extends State<OptPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '将目录重命名为 $code，放到 Package/Sinmai_Data/StreamingAssets/（与 A000 同级）。已解包 ${result.directoryCount} 个子目录、${result.fileCount} 个文件。',
+                    '将目录重命名为 $code，放到 Package/Sinmai_Data/StreamingAssets/。已解包 ${result.directoryCount} 个子目录、${result.fileCount} 个文件。',
                     style: theme.textTheme.bodyMedium?.copyWith(height: 1.55),
                   ),
                 ),

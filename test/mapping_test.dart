@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ichino/models/mapping.dart';
 
 void main() {
-  test('bundled A000 mapping has expected categories and tickets', () {
+  test('bundled mapping has expected categories and tickets', () {
     final raw = File('assets/data/a000_mapping.json').readAsStringSync();
     final mapping = A000Mapping.fromJson(
       (jsonDecode(raw) as Map).cast<String, dynamic>(),

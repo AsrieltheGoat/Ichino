@@ -58,7 +58,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
   Future<void> _pickItem() async {
     final mapping = controller.mapping;
     if (mapping == null) {
-      await showErrorSnack(context, 'A000 mapping 尚未加载完成', controller);
+      await showErrorSnack(context, 'mapping 尚未加载完成', controller);
       return;
     }
     final allItems = mapping.collectionFor(_kind);
@@ -73,7 +73,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
     final picked = await showSearchPicker<CollectionItem>(
       context,
       title: '选择${_kindLabel(_kind)}',
-      subtitle: '来自 A000 mapping · 共 ${items.length} 项',
+      subtitle: '来自本地 mapping · 共 ${items.length} 项',
       items: items,
       labelOf: (item) => item.name,
       subtitleOf: (item) =>

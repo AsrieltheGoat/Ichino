@@ -127,17 +127,13 @@ class _StatsPageState extends State<StatsPage> {
   Future<void> _pickDeleteSong() async {
     final mapping = controller.mapping;
     if (mapping == null) {
-      await showErrorSnack(
-        context,
-        'A000 mapping 尚未加载完成，可改用自定义歌曲 ID',
-        controller,
-      );
+      await showErrorSnack(context, 'mapping 尚未加载完成，可改用自定义歌曲 ID', controller);
       return;
     }
     final picked = await showSearchPicker<SongInfo>(
       context,
       title: '选择要删除成绩的歌曲',
-      subtitle: '来自 A000 mapping',
+      subtitle: '来自本地 mapping',
       items: mapping.songs,
       labelOf: (song) => song.name,
       subtitleOf: (song) => '#${song.id} · ${song.artist} · ${song.genre}',

@@ -68,7 +68,7 @@ class _TicketsPageState extends State<TicketsPage> {
     final picked = await showSearchPicker<TicketInfo>(
       context,
       title: '选择收藏品票据',
-      subtitle: '来自 A000 mapping',
+      subtitle: '来自本地 mapping',
       items: mapping.collectionTickets,
       labelOf: (ticket) => ticket.detail,
       subtitleOf: _ticketMeta,

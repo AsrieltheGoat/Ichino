@@ -39,13 +39,13 @@ class _PartnersPageState extends State<PartnersPage> {
   Future<void> _pickFromSheet() async {
     final mapping = controller.mapping;
     if (mapping == null) {
-      await showErrorSnack(context, 'A000 mapping 尚未加载完成', controller);
+      await showErrorSnack(context, 'mapping 尚未加载完成', controller);
       return;
     }
     final picked = await showSearchPicker<PartnerInfo>(
       context,
       title: '选择旅行伙伴',
-      subtitle: '来自 A000 mapping',
+      subtitle: '来自本地 mapping',
       items: mapping.partners,
       labelOf: (partner) => partner.name,
       subtitleOf: (partner) => 'ID #${partner.id} · ${partner.genre}',
@@ -297,7 +297,7 @@ class _PartnersPageState extends State<PartnersPage> {
     if (mapping == null) {
       return ExpressiveCard(
         padding: const EdgeInsets.all(24),
-        child: Text('A000 mapping 加载中…', style: theme.textTheme.bodyMedium),
+        child: Text('mapping 加载中…', style: theme.textTheme.bodyMedium),
       );
     }
     final query = _search.text.trim().toLowerCase();
@@ -323,7 +323,7 @@ class _PartnersPageState extends State<PartnersPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('A000 伙伴图鉴', style: theme.textTheme.titleLarge),
+                    Text('伙伴图鉴', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),

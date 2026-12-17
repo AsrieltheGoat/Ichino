@@ -220,7 +220,7 @@ class AppController extends ChangeNotifier {
       try {
         _mapping = await mappingRepository.loadBundled();
       } on Object catch (error) {
-        addLog(LogLevel.error, 'A000 mapping 读取失败', '$error');
+        addLog(LogLevel.error, 'mapping 读取失败', '$error');
       }
     }
     final rawSession = _prefs!.getString(_sessionKey);

@@ -154,7 +154,7 @@ for name in sorted(os.listdir(ctroot)):
 collection_types.sort(key=lambda x: x["id"])
 
 data = {
-    "source": "Sinmai_Data/StreamingAssets/A000",
+    "source": "Sinmai_Data/StreamingAssets",
     "generatedAt": "2026-12-16",
     "collectionTypes": collection_types,
     "collections": collections,

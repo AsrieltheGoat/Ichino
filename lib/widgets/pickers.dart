@@ -93,7 +93,7 @@ Future<T?> showSearchPicker<T>(
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '${filtered.length} 项 · 来自 A000 mapping',
+                      '${filtered.length} 项',
                       style: theme.textTheme.labelMedium,
                     ),
                     const SizedBox(height: 6),
