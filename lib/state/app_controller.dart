@@ -412,6 +412,7 @@ class AppController extends ChangeNotifier {
       merged = merged.copyWith(
         themeMode: _config.themeMode,
         themeColor: _config.themeColor,
+        uiStyle: _config.uiStyle,
       );
       await updateConfig(merged);
       addLog(LogLevel.success, '配置已导入', '已导入兼容配置');
@@ -435,6 +436,15 @@ class AppController extends ChangeNotifier {
     );
     if (_config.themeColor == normalized) return;
     await updateConfig(_config.copyWith(themeColor: normalized));
+  }
+
+  Future<void> setUiStyle(String style) async {
+    final normalized = AppConfig.normalizeUiStyle(
+      style,
+      fallback: _config.uiStyle,
+    );
+    if (_config.uiStyle == normalized) return;
+    await updateConfig(_config.copyWith(uiStyle: normalized));
   }
 
   String? writeBlockedReason({bool allowTicketDestroy = false}) {

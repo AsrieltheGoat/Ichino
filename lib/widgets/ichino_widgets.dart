@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 import '../state/app_controller.dart';
 import '../theme/ichino_theme.dart';
@@ -126,6 +127,22 @@ class ExpressiveCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (IchinoUiStyleScope.of(context) == IchinoUiStyle.miuix) {
+      final miuix = MiuixTheme.of(context).colors;
+      final cardColor = color ?? miuix.surfaceContainer;
+      return MiuixCard(
+        cornerRadius: borderRadius ?? 24,
+        insideMargin: padding,
+        colors: MiuixCardColors(
+          color: cardColor,
+          contentColor: color == null
+              ? miuix.onSurfaceContainer
+              : Theme.of(context).colorScheme.onSurface,
+        ),
+        onPressed: onTap,
+        child: child,
+      );
+    }
     final card = Card(
       color: color,
       shape: borderRadius == null
@@ -214,13 +231,20 @@ class IconBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final bg = background ?? scheme.primaryContainer;
+    final useMiuix = IchinoUiStyleScope.of(context) == IchinoUiStyle.miuix;
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: background ?? scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(size * 0.32),
-      ),
+      decoration: useMiuix
+          ? ShapeDecoration(
+              color: bg,
+              shape: MiuixSquircleBorder(cornerRadius: size * 0.32),
+            )
+          : BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(size * 0.32),
+            ),
       alignment: Alignment.center,
       child: Icon(
         icon,
@@ -228,6 +252,26 @@ class IconBadge extends StatelessWidget {
         color: foreground ?? scheme.onPrimaryContainer,
       ),
     );
+  }
+}
+
+/// 跟随界面风格切换 Material Switch 与 MiuiX Switch。
+class IchinoSwitch extends StatelessWidget {
+  const IchinoSwitch({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    if (IchinoUiStyleScope.of(context) == IchinoUiStyle.miuix) {
+      return MiuixSwitch(
+        value: value,
+        onChanged: onChanged,
+        enabled: onChanged != null,
+      );
+    }
+    return Switch(value: value, onChanged: onChanged);
   }
 }
 

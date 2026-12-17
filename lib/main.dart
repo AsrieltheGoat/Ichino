@@ -30,6 +30,7 @@ class IchinoApp extends StatefulWidget {
 class _IchinoAppState extends State<IchinoApp> {
   late String _themeMode;
   late String _themeColor;
+  late String _uiStyle;
   late bool _initialized;
   Color? _monetSeed;
 
@@ -63,6 +64,7 @@ class _IchinoAppState extends State<IchinoApp> {
   void _readControllerState() {
     _themeMode = controller.config.themeMode;
     _themeColor = controller.config.themeColor;
+    _uiStyle = controller.config.uiStyle;
     _initialized = controller.initialized;
   }
 
@@ -70,9 +72,11 @@ class _IchinoAppState extends State<IchinoApp> {
   void _onControllerChanged() {
     final nextTheme = controller.config.themeMode;
     final nextColor = controller.config.themeColor;
+    final nextStyle = controller.config.uiStyle;
     final nextInitialized = controller.initialized;
     if (nextTheme == _themeMode &&
         nextColor == _themeColor &&
+        nextStyle == _uiStyle &&
         nextInitialized == _initialized) {
       return;
     }
@@ -80,6 +84,7 @@ class _IchinoAppState extends State<IchinoApp> {
     setState(() {
       _themeMode = nextTheme;
       _themeColor = nextColor;
+      _uiStyle = nextStyle;
       _initialized = nextInitialized;
     });
     if (colorChanged) _syncSystemColor();
@@ -113,13 +118,16 @@ class _IchinoAppState extends State<IchinoApp> {
     final seedColor = _themeColor == AppConfig.systemThemeColor
         ? (_monetSeed ?? IchinoTheme.defaultSeed)
         : IchinoTheme.colorFromHex(_themeColor);
+    final uiStyle = IchinoUiStyle.parse(_uiStyle);
     final lightTheme = IchinoTheme.build(
       brightness: Brightness.light,
       seedColor: seedColor,
+      uiStyle: uiStyle,
     );
     final darkTheme = IchinoTheme.build(
       brightness: Brightness.dark,
       seedColor: seedColor,
+      uiStyle: uiStyle,
     );
     final themeMode = _materialThemeMode;
     return MaterialApp(
@@ -139,9 +147,15 @@ class _IchinoAppState extends State<IchinoApp> {
           ThemeMode.dark => Brightness.dark,
           ThemeMode.system => platformBrightness,
         };
-        return MiuixTheme(
-          data: IchinoTheme.miuix(brightness: brightness, seedColor: seedColor),
-          child: WindowFrame(child: child ?? const SizedBox.shrink()),
+        return IchinoUiStyleScope(
+          style: uiStyle,
+          child: MiuixTheme(
+            data: IchinoTheme.miuix(
+              brightness: brightness,
+              seedColor: seedColor,
+            ),
+            child: WindowFrame(child: child ?? const SizedBox.shrink()),
+          ),
         );
       },
       locale: const Locale('zh', 'CN'),

@@ -36,6 +36,7 @@ class _SettingsPageState extends State<SettingsPage> {
   late bool _isContinue;
   late String _themeMode;
   late String _themeColor;
+  late String _uiStyle;
   Color? _monetAccent;
   bool _obscureKey = true;
   bool _obscureIv = true;
@@ -105,6 +106,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _isContinue = config.isContinue;
     _themeMode = config.themeMode;
     _themeColor = config.themeColor;
+    _uiStyle = config.uiStyle;
   }
 
   void _reload() {
@@ -142,6 +144,7 @@ class _SettingsPageState extends State<SettingsPage> {
       chimeSalt: _edit['chimeSalt']!.text.trim(),
       themeMode: _themeMode,
       themeColor: _themeColor,
+      uiStyle: _uiStyle,
     );
   }
 
@@ -277,7 +280,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Expanded(
                   child: Text('isContinue', style: theme.textTheme.titleSmall),
                 ),
-                Switch(
+                IchinoSwitch(
                   value: _isContinue,
                   onChanged: (value) {
                     setState(() => _isContinue = value);
@@ -329,11 +332,22 @@ class _SettingsPageState extends State<SettingsPage> {
           context,
           icon: Icons.palette_rounded,
           title: '外观',
-          subtitle: '选择主题模式与主题色。',
+          subtitle: '选择界面风格、主题模式与主题色。',
           children: <Widget>[
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                Text('界面风格', style: theme.textTheme.labelMedium),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: <Widget>[
+                    _uiStyleChip('Material', 'material', Icons.widgets_rounded),
+                    _uiStyleChip('MiuiX', 'miuix', Icons.auto_awesome_rounded),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 Text('主题模式', style: theme.textTheme.labelMedium),
                 const SizedBox(height: 8),
                 Wrap(
@@ -400,7 +414,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Material 与 MiuiX 同步生效。',
+                  '主题色同时用于 Material 与 MiuiX。',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -444,6 +458,31 @@ class _SettingsPageState extends State<SettingsPage> {
           ],
         ),
       ],
+    );
+  }
+
+  void _applyUiStyle(String value) {
+    final next = AppConfig.normalizeUiStyle(value, fallback: _uiStyle);
+    if (_uiStyle == next) return;
+    setState(() => _uiStyle = next);
+    _autoSaveTimer?.cancel();
+    _autoSaveTimer = null;
+    _autoSavePending = false;
+    unawaited(controller.updateConfig(_collect()));
+  }
+
+  Widget _uiStyleChip(String label, String value, IconData icon) {
+    return ChoiceChip(
+      selected: _uiStyle == value,
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 16),
+          const SizedBox(width: 6),
+          Text(label),
+        ],
+      ),
+      onSelected: (_) => _applyUiStyle(value),
     );
   }
 

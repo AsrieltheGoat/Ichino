@@ -55,10 +55,12 @@ class AppConfig {
     this.chimeSalt = '',
     this.themeMode = 'system',
     this.themeColor = defaultThemeColor,
+    this.uiStyle = defaultUiStyle,
   });
 
   static const String defaultThemeColor = '#1F4BFF';
   static const String systemThemeColor = 'system';
+  static const String defaultUiStyle = 'material';
 
   final String serverBaseUrl;
   final String aesKey;
@@ -95,6 +97,17 @@ class AppConfig {
 
   /// 主题种子色，6 位十六进制 RGB，例如 `#1F4BFF`。
   final String themeColor;
+
+  /// 界面风格：material / miuix。
+  final String uiStyle;
+
+  static String normalizeUiStyle(
+    String raw, {
+    String fallback = defaultUiStyle,
+  }) {
+    final value = raw.trim().toLowerCase();
+    return value == 'material' || value == 'miuix' ? value : fallback;
+  }
 
   static String normalizeThemeColor(
     String raw, {
@@ -181,6 +194,7 @@ class AppConfig {
         _asString(json['themeColor'], d.themeColor),
         fallback: d.themeColor,
       ),
+      uiStyle: normalizeUiStyle(_asString(json['uiStyle'], d.uiStyle)),
     );
   }
 
@@ -286,6 +300,7 @@ class AppConfig {
     'chimeSalt': chimeSalt,
     'themeMode': themeMode,
     'themeColor': themeColor,
+    'uiStyle': uiStyle,
   };
 
   Map<String, dynamic> toLegacyJson() => <String, dynamic>{
@@ -336,6 +351,7 @@ class AppConfig {
     String? chimeSalt,
     String? themeMode,
     String? themeColor,
+    String? uiStyle,
   }) {
     return AppConfig(
       serverBaseUrl: serverBaseUrl ?? this.serverBaseUrl,
@@ -366,6 +382,7 @@ class AppConfig {
       chimeSalt: chimeSalt ?? this.chimeSalt,
       themeMode: themeMode ?? this.themeMode,
       themeColor: themeColor ?? this.themeColor,
+      uiStyle: uiStyle ?? this.uiStyle,
     );
   }
 

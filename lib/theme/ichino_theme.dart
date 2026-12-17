@@ -11,6 +11,32 @@ class IchinoPalette {
   static const Color ink = Color(0xFF08090C);
 }
 
+enum IchinoUiStyle {
+  material,
+  miuix;
+
+  static IchinoUiStyle parse(String value) =>
+      value.trim().toLowerCase() == 'miuix' ? miuix : material;
+}
+
+class IchinoUiStyleScope extends InheritedWidget {
+  const IchinoUiStyleScope({
+    super.key,
+    required this.style,
+    required super.child,
+  });
+
+  final IchinoUiStyle style;
+
+  static IchinoUiStyle of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<IchinoUiStyleScope>()?.style ??
+      IchinoUiStyle.material;
+
+  @override
+  bool updateShouldNotify(IchinoUiStyleScope oldWidget) =>
+      style != oldWidget.style;
+}
+
 const List<String> _cjkFallback = <String>[
   'Microsoft YaHei UI',
   'Microsoft YaHei',
@@ -87,6 +113,51 @@ class IchinoTheme {
       inverseSurface: base.inverseSurface,
       onInverseSurface: base.onInverseSurface,
       surfaceTint: generated.primary,
+    );
+  }
+
+  /// MiuiX 风格配色 → Material [ColorScheme]，供仍使用 Material 组件的地方保持一致。
+  static ColorScheme _miuixScheme(Brightness brightness, Color seedColor) {
+    final m = miuixColorsFromSeed(
+      seed: seedColor,
+      paletteStyle: MiuixThemePaletteStyle.tonalSpot,
+      dark: brightness == Brightness.dark,
+    );
+    final base = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: brightness,
+    );
+    return base.copyWith(
+      primary: m.primary,
+      onPrimary: m.onPrimary,
+      primaryContainer: m.primaryContainer,
+      onPrimaryContainer: m.onPrimaryContainer,
+      secondary: m.primary,
+      onSecondary: m.onPrimary,
+      secondaryContainer: m.tertiaryContainer,
+      onSecondaryContainer: m.onTertiaryContainer,
+      tertiary: m.tertiaryContainer,
+      onTertiary: m.onTertiaryContainer,
+      tertiaryContainer: m.tertiaryContainerVariant,
+      onTertiaryContainer: m.onTertiaryContainer,
+      error: m.error,
+      onError: m.onError,
+      errorContainer: m.errorContainer,
+      onErrorContainer: m.onErrorContainer,
+      surface: m.surface,
+      onSurface: m.onSurface,
+      onSurfaceVariant: m.onSurfaceSecondary,
+      surfaceContainerLowest: m.background,
+      surfaceContainerLow: m.surfaceContainer,
+      surfaceContainer: m.surfaceContainer,
+      surfaceContainerHigh: m.surfaceContainerHigh,
+      surfaceContainerHighest: m.surfaceContainerHighest,
+      outline: m.outline,
+      outlineVariant: m.dividerLine,
+      inverseSurface: m.onSurface,
+      onInverseSurface: m.surface,
+      inversePrimary: m.primaryVariant,
+      surfaceTint: m.primary,
     );
   }
 
@@ -253,12 +324,20 @@ class IchinoTheme {
   static ThemeData build({
     required Brightness brightness,
     Color seedColor = defaultSeed,
+    IchinoUiStyle uiStyle = IchinoUiStyle.material,
   }) {
-    final scheme = brightness == Brightness.dark
+    final useMiuix = uiStyle == IchinoUiStyle.miuix;
+    final scheme = useMiuix
+        ? _miuixScheme(brightness, seedColor)
+        : brightness == Brightness.dark
         ? darkScheme(seedColor: seedColor)
         : lightScheme(seedColor: seedColor);
     final text = textTheme(scheme);
     final isDark = brightness == Brightness.dark;
+    final inputRadius = useMiuix ? 16.0 : 18.0;
+    final OutlinedBorder buttonShape = useMiuix
+        ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
+        : const StadiumBorder();
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -267,80 +346,96 @@ class IchinoTheme {
       fontFamily: 'Outfit',
       textTheme: text,
       visualDensity: VisualDensity.standard,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: useMiuix
+          ? NoSplash.splashFactory
+          : InkSparkle.splashFactory,
     );
     return base.copyWith(
       cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
-        color: scheme.surfaceContainerLow,
+        color: useMiuix ? scheme.surfaceContainer : scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(useMiuix ? 24 : 28),
+        ),
         clipBehavior: Clip.antiAlias,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainerLowest,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 16,
+        fillColor: useMiuix
+            ? scheme.surfaceContainer
+            : scheme.surfaceContainerLowest,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: useMiuix ? 16 : 18,
+          vertical: useMiuix ? 14 : 16,
         ),
         hintStyle: text.bodyMedium?.copyWith(color: scheme.outline),
         labelStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         floatingLabelStyle: text.labelMedium?.copyWith(color: scheme.primary),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(inputRadius),
           borderSide: BorderSide(color: scheme.outlineVariant),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(inputRadius),
           borderSide: BorderSide(
             color: scheme.outlineVariant.withValues(alpha: 0.7),
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(inputRadius),
           borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(inputRadius),
           borderSide: BorderSide(color: scheme.error),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(inputRadius),
           borderSide: BorderSide(color: scheme.error, width: 2),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
-          shape: const StadiumBorder(),
+          minimumSize: Size(0, useMiuix ? 46 : 52),
+          padding: EdgeInsets.symmetric(
+            horizontal: useMiuix ? 20 : 26,
+            vertical: useMiuix ? 12 : 14,
+          ),
+          shape: buttonShape,
           textStyle: _style(15, FontWeight.w800, 1.1, spacing: 0.1),
           elevation: 0,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-          shape: const StadiumBorder(),
+          minimumSize: Size(0, useMiuix ? 46 : 52),
+          padding: EdgeInsets.symmetric(
+            horizontal: useMiuix ? 20 : 22,
+            vertical: useMiuix ? 12 : 13,
+          ),
+          shape: buttonShape,
           side: BorderSide(color: scheme.outlineVariant),
           textStyle: _style(15, FontWeight.w700, 1.1),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: const Size(0, 44),
+          minimumSize: Size(0, useMiuix ? 40 : 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          shape: const StadiumBorder(),
+          shape: useMiuix
+              ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
+              : const StadiumBorder(),
           textStyle: _style(14, FontWeight.w700, 1.2),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
-          minimumSize: const Size(44, 44),
-          shape: const StadiumBorder(),
+          minimumSize: Size.square(useMiuix ? 40 : 44),
+          shape: useMiuix
+              ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))
+              : const StadiumBorder(),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -348,7 +443,9 @@ class IchinoTheme {
         selectedColor: scheme.primaryContainer,
         disabledColor: scheme.surfaceContainerHigh.withValues(alpha: 0.5),
         side: BorderSide.none,
-        shape: const StadiumBorder(),
+        shape: useMiuix
+            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
+            : const StadiumBorder(),
         labelStyle: text.labelMedium,
         secondaryLabelStyle: text.labelMedium?.copyWith(
           color: scheme.onPrimaryContainer,
@@ -406,26 +503,36 @@ class IchinoTheme {
         contentTextStyle: text.bodyMedium?.copyWith(
           color: scheme.onInverseSurface,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(useMiuix ? 16 : 20),
+        ),
         elevation: 4,
         insetPadding: const EdgeInsets.all(16),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: useMiuix
+            ? scheme.surfaceContainer
+            : scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(useMiuix ? 28 : 32),
+        ),
         titleTextStyle: text.headlineSmall,
         contentTextStyle: text.bodyMedium?.copyWith(
           color: scheme.onSurfaceVariant,
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: useMiuix
+            ? scheme.surfaceContainer
+            : scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(useMiuix ? 28 : 36),
+          ),
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -442,7 +549,7 @@ class IchinoTheme {
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
           color: scheme.inverseSurface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(useMiuix ? 16 : 12),
         ),
         textStyle: text.bodySmall?.copyWith(color: scheme.onInverseSurface),
       ),

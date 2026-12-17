@@ -115,6 +115,71 @@ void main() {
     controller.dispose();
   });
 
+  testWidgets('settings switches between Material and MiuiX UI styles', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(bootController))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+    expect(find.byType(MiuixCard), findsNothing);
+
+    await tester.tap(find.text('设置').first);
+    await settle(tester);
+
+    final miuixChip = find.widgetWithText(ChoiceChip, 'MiuiX');
+    await tester.ensureVisible(miuixChip);
+    await tester.pump();
+    await tester.tap(miuixChip);
+    await tester.pumpAndSettle();
+
+    expect(controller.config.uiStyle, 'miuix');
+    expect(find.byType(MiuixCard), findsWidgets);
+    expect(find.byType(MiuixSwitch), findsWidgets);
+
+    final materialChip = find.widgetWithText(ChoiceChip, 'Material');
+    await tester.ensureVisible(materialChip);
+    await tester.pump();
+    await tester.tap(materialChip);
+    await tester.pumpAndSettle();
+
+    expect(controller.config.uiStyle, 'material');
+    expect(find.byType(MiuixCard), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('mobile shell uses MiuiX navigation in MiuiX style', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(() async {
+      final result = await bootController();
+      await result.updateConfig(result.config.copyWith(uiStyle: 'miuix'));
+      return result;
+    }))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+
+    expect(find.byType(MiuixNavigationBar), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(MiuixCard), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
   testWidgets('mobile settings theme color dialog fits without overflow', (
     tester,
   ) async {

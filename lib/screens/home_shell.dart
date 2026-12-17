@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_miuix/miuix.dart';
 
 import '../navigation.dart';
 import '../state/app_controller.dart';
+import '../theme/ichino_theme.dart';
 import 'about_page.dart';
 import 'collections_page.dart';
 import 'dashboard_page.dart';
@@ -162,6 +164,43 @@ class _HomeShellState extends State<HomeShell> {
     ];
     final bottomIndex = bottomIndices.indexOf(_selected);
     final navIndex = bottomIndex >= 0 ? bottomIndex : 4;
+    final useMiuix = IchinoUiStyleScope.of(context) == IchinoUiStyle.miuix;
+    final destinations =
+        <({IconData icon, IconData selectedIcon, String label})>[
+          (
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home_rounded,
+            label: '总览',
+          ),
+          (
+            icon: Icons.card_giftcard_outlined,
+            selectedIcon: Icons.card_giftcard_rounded,
+            label: '收藏品',
+          ),
+          (
+            icon: Icons.confirmation_number_outlined,
+            selectedIcon: Icons.confirmation_number_rounded,
+            label: '票据',
+          ),
+          (
+            icon: Icons.library_music_outlined,
+            selectedIcon: Icons.library_music_rounded,
+            label: '歌曲',
+          ),
+          (
+            icon: Icons.grid_view_rounded,
+            selectedIcon: Icons.grid_view_rounded,
+            label: '更多',
+          ),
+        ];
+    void selectDestination(int index) {
+      if (index == 4) {
+        _scaffoldKey.currentState?.openDrawer();
+      } else {
+        _go(bottomIndices[index]);
+      }
+    }
+
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: theme.colorScheme.surface,
@@ -226,43 +265,34 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navIndex,
-        onDestinationSelected: (index) {
-          if (index == 4) {
-            _scaffoldKey.currentState?.openDrawer();
-          } else {
-            _go(bottomIndices[index]);
-          }
-        },
-        destinations: const <NavigationDestination>[
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: '总览',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.card_giftcard_outlined),
-            selectedIcon: Icon(Icons.card_giftcard_rounded),
-            label: '收藏品',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.confirmation_number_outlined),
-            selectedIcon: Icon(Icons.confirmation_number_rounded),
-            label: '票据',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.library_music_outlined),
-            selectedIcon: Icon(Icons.library_music_rounded),
-            label: '歌曲',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_rounded),
-            selectedIcon: Icon(Icons.grid_view_rounded),
-            label: '更多',
-          ),
-        ],
-      ),
+      bottomNavigationBar: useMiuix
+          ? MiuixNavigationBar(
+              children: <Widget>[
+                for (var i = 0; i < destinations.length; i++)
+                  MiuixNavigationBarItem(
+                    selected: navIndex == i,
+                    onPressed: () => selectDestination(i),
+                    icon: Icon(
+                      navIndex == i
+                          ? destinations[i].selectedIcon
+                          : destinations[i].icon,
+                    ),
+                    label: destinations[i].label,
+                  ),
+              ],
+            )
+          : NavigationBar(
+              selectedIndex: navIndex,
+              onDestinationSelected: selectDestination,
+              destinations: <NavigationDestination>[
+                for (final item in destinations)
+                  NavigationDestination(
+                    icon: Icon(item.icon),
+                    selectedIcon: Icon(item.selectedIcon),
+                    label: item.label,
+                  ),
+              ],
+            ),
     );
   }
 

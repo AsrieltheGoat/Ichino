@@ -310,7 +310,7 @@ class _SongsPageState extends State<SongsPage> {
               ],
             ),
           ),
-          Switch(value: value, onChanged: onChanged),
+          IchinoSwitch(value: value, onChanged: onChanged),
         ],
       ),
     );

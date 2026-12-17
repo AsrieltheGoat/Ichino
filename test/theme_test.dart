@@ -43,6 +43,38 @@ void main() {
     );
   });
 
+  test('MiuiX UI style derives Material colors and component shapes', () {
+    const seed = Color(0xFF7C4DFF);
+    final miuixTheme = IchinoTheme.build(
+      brightness: Brightness.light,
+      seedColor: seed,
+      uiStyle: IchinoUiStyle.miuix,
+    );
+    final materialTheme = IchinoTheme.build(
+      brightness: Brightness.light,
+      seedColor: seed,
+    );
+    final expected = miuixColorsFromSeed(
+      seed: seed,
+      paletteStyle: MiuixThemePaletteStyle.tonalSpot,
+      dark: false,
+    );
+    expect(miuixTheme.colorScheme.primary, expected.primary);
+    expect(miuixTheme.colorScheme.secondary, expected.primary);
+    expect(
+      miuixTheme.colorScheme.primary,
+      isNot(materialTheme.colorScheme.primary),
+    );
+    expect(
+      miuixTheme.filledButtonTheme.style?.shape?.resolve(<WidgetState>{}),
+      isA<RoundedRectangleBorder>(),
+    );
+    expect(
+      materialTheme.filledButtonTheme.style?.shape?.resolve(<WidgetState>{}),
+      isA<StadiumBorder>(),
+    );
+  });
+
   test('AppConfig normalizes and persists hex and system theme colors', () {
     expect(AppConfig.normalizeThemeColor('7c4dff'), '#7C4DFF');
     expect(AppConfig.normalizeThemeColor('#abc'), AppConfig.defaultThemeColor);
@@ -61,6 +93,15 @@ void main() {
       'themeColor': 'not-a-color',
     });
     expect(invalid.themeColor, AppConfig.defaultThemeColor);
+
+    expect(AppConfig.normalizeUiStyle('MIUIX'), 'miuix');
+    expect(AppConfig.normalizeUiStyle('unknown'), AppConfig.defaultUiStyle);
+    final styled = AppConfig.fromJson(<String, dynamic>{
+      ...config.toJson(),
+      'uiStyle': 'miuix',
+    });
+    expect(styled.uiStyle, 'miuix');
+    expect(AppConfig.fromJson(styled.toJson()).uiStyle, 'miuix');
   });
 
   test('Monet system accent is not exposed on non-Android platforms', () async {
