@@ -138,7 +138,7 @@ class IchinoTheme {
       onSecondaryContainer: m.onTertiaryContainer,
       tertiary: m.tertiaryContainer,
       onTertiary: m.onTertiaryContainer,
-      tertiaryContainer: m.tertiaryContainerVariant,
+      tertiaryContainer: m.tertiaryContainer,
       onTertiaryContainer: m.onTertiaryContainer,
       error: m.error,
       onError: m.onError,

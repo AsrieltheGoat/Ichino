@@ -5,6 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ichino/models/app_config.dart';
 import 'package:ichino/theme/ichino_theme.dart';
 
+double _contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final lighter = la > lb ? la : lb;
+  final darker = la > lb ? lb : la;
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -73,6 +81,37 @@ void main() {
       materialTheme.filledButtonTheme.style?.shape?.resolve(<WidgetState>{}),
       isA<StadiumBorder>(),
     );
+  });
+
+  test('MiuiX Material color pairs keep readable contrast', () {
+    for (final brightness in <Brightness>[Brightness.light, Brightness.dark]) {
+      final scheme = IchinoTheme.build(
+        brightness: brightness,
+        uiStyle: IchinoUiStyle.miuix,
+      ).colorScheme;
+      final pairs = <String, (Color, Color)>{
+        'primary': (scheme.primary, scheme.onPrimary),
+        'secondary': (scheme.secondary, scheme.onSecondary),
+        'secondary container': (
+          scheme.secondaryContainer,
+          scheme.onSecondaryContainer,
+        ),
+        'tertiary': (scheme.tertiary, scheme.onTertiary),
+        'tertiary container': (
+          scheme.tertiaryContainer,
+          scheme.onTertiaryContainer,
+        ),
+        'error container': (scheme.errorContainer, scheme.onErrorContainer),
+      };
+      for (final entry in pairs.entries) {
+        final ratio = _contrastRatio(entry.value.$1, entry.value.$2);
+        expect(
+          ratio,
+          greaterThanOrEqualTo(3.0),
+          reason: '${entry.key} contrast $ratio in $brightness',
+        );
+      }
+    }
   });
 
   test('AppConfig normalizes and persists hex and system theme colors', () {
