@@ -22,7 +22,7 @@ class AimedbTransport {
   /// 服务器只下发叶子证书，中间证书要自己补：Dart 的 BoringSSL 不会像浏览器
   /// 那样顺着证书里的 AIA 地址去补链，缺了它就报 unable to get local issuer。
   /// 这里仅把缺失的 GlobalSign 中间证书加进信任链，证书校验本身仍然开启。
-  static const String _globalSignIntermediatePem = '''
+  static const String globalSignIntermediatePem = '''
 -----BEGIN CERTIFICATE-----
 MIIFfjCCA2agAwIBAgIRAIRDWG9jliZDgTN8gBouYRgwDQYJKoZIhvcNAQELBQAw
 RjELMAkGA1UEBhMCQkUxGTAXBgNVBAoTEEdsb2JhbFNpZ24gbnYtc2ExHDAaBgNV
@@ -49,7 +49,7 @@ lPjio082KdjQsG+isWSCUGP7hjVjTcPioy5v0HJDYzmbX1oro7fa7potZ4vjNPRI
 mMH2St+E2OphOO4NkrllXtSUw5ThyiFaymFIvWfSXSWOHIcK3HwOlUxgpgrJMDi0
 ZuKX3W2+wDVRmrPJXgaX+6R/uBqtdMi2O+ebkjmS5zyk2U7sHsaa9lPQz3PS5hBv
 aeW0FHeJK4Yc2yeQ/HBRL3YORG5JQdH1+P/+OJnv7s10Qjipe0tPwHccfMSprzRs
-0t/2wG3b2GdTBX9JJjxXWp3yJs/Bib7ScMJYyMMgrUBQ/BSCreEpvKvrsw2SAsPwY
+0t/2wG3b2GdTBX9JJjxWp3SJs/Bib7ScMJYyMMgrUBQ/BSCreEpvKvrsw2SAsPwY
 dx7fjCpsFBM0Tdrqzc1HUm/qNgETPA6tWTMn+27ot19Q94KpnEHYL1hRyCJ5JB/6
 OWVNCbn2YhtwJON6787ZbkVHOz9itAZKajPNH/nO/wB4gtlhnQb1yhZ6nG6LZAsu
 gJBL58/BSqH1KWGnHyp9s7VwFJPI3LoSEqLd5BryAOQg/5P5uW339YFmbJCcqS3G
@@ -74,7 +74,7 @@ gJBL58/BSqH1KWGnHyp9s7VwFJPI3LoSEqLd5BryAOQg/5P5uW339YFmbJCcqS3G
     List<int> body,
   ) async {
     final context = SecurityContext(withTrustedRoots: true)
-      ..setTrustedCertificatesBytes(utf8.encode(_globalSignIntermediatePem));
+      ..setTrustedCertificatesBytes(utf8.encode(globalSignIntermediatePem));
     final client = IOClient(HttpClient(context: context));
     try {
       final request = http.Request('POST', uri)
