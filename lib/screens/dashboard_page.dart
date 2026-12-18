@@ -5,6 +5,7 @@ import '../models/log_entry.dart';
 import '../state/app_controller.dart';
 import '../theme/ichino_theme.dart';
 import '../utils/format.dart';
+import '../widgets/google_era.dart';
 import '../widgets/ichino_widgets.dart';
 import '../widgets/pickers.dart';
 import '../widgets/qr_login_dialog.dart';
@@ -75,7 +76,7 @@ class DashboardPage extends StatelessWidget {
     showIchinoSnack(
       context,
       ok
-          ? '退出成功，已保存新 token'
+          ? '退出成功'
           : (controller.logs.isEmpty ? '退出失败' : controller.logs.first.message),
       error: !ok,
     );
@@ -120,7 +121,7 @@ class DashboardPage extends StatelessWidget {
             children: <Widget>[
               OutlinedButton.icon(
                 onPressed: controller.isBusy ? null : () => _logout(context),
-                icon: Icon(
+                icon: IchinoIcon(
                   isPreviewOnly ? Icons.close_rounded : Icons.logout_rounded,
                   size: 18,
                 ),
@@ -131,7 +132,7 @@ class DashboardPage extends StatelessWidget {
                   onPressed: controller.busyRefresh
                       ? null
                       : () => _refresh(context),
-                  icon: const Icon(Icons.sync_rounded, size: 18),
+                  icon: const IchinoIcon(Icons.sync_rounded, size: 18),
                   label: Text(
                     controller.snapshot == null ? '同步账号数据' : '刷新账号数据',
                   ),
@@ -192,6 +193,7 @@ class _HeroCard extends StatelessWidget {
   Widget _buildHero(BuildContext context) {
     final theme = Theme.of(context);
     final extra = theme.extension<IchinoExtra>()!;
+    final era = IchinoUiStyleScope.isGoogleEra(context);
     final active = controller.isLoggedIn;
     final previewOnly = controller.isPreviewOnly;
     final preview = controller.preview;
@@ -213,7 +215,7 @@ class _HeroCard extends StatelessWidget {
     } else if (!active) {
       statusLabel = '未登录';
       statusFg = extra.heroLemon;
-      statusBg = extra.heroLemon.withValues(alpha: 0.16);
+      statusBg = statusFg.withValues(alpha: 0.16);
     } else if (cooling) {
       statusLabel = '写入冷却';
       statusFg = extra.heroAccent;
@@ -233,48 +235,51 @@ class _HeroCard extends StatelessWidget {
     final String body;
     if (controller.busyLogout) {
       title = '正在退出当前会话…';
-      body = '已等待 2 秒后发送退出请求，请稍候。';
+      body = '';
     } else if (previewOnly) {
       title = 'Preview 模式已加载。';
-      body = preview?.isLogin == true
-          ? '账号当前正在游玩，仅展示玩家概要。'
-          : '只读取玩家概要，不发送登录请求；写入保持锁定。';
+      body = preview?.isLogin == true ? '账号当前正在游玩，仅展示玩家概要。' : '';
     } else if (!active) {
       title = '登录后开始。';
-      body = '登录成功后会立即同步账号数据；写入通道在 60 秒冷却结束后解锁。';
+      body = '';
     } else if (cooling) {
       title = snapshot != null ? '账号数据已同步，写入冷却中。' : '正在同步账号数据，写入冷却中。';
-      body = '登录已完成。Get 请求不受冷却限制；冷却倒计时归零后解锁写入通道。';
+      body = '';
     } else if (snapshot == null) {
       title = '可以同步账号数据了。';
-      body = '账号数据尚未拉取。Get 请求不受冷却限制，点击右侧按钮立即同步。';
+      body = '';
     } else if (controller.ticketBlocked) {
       title = '票据守卫已拦截写入。';
-      body = '账号内还有未用完的非收藏品票据。销毁票据后即可继续发包。';
+      body = '';
     } else {
       title = '一切就绪，开始调校。';
-      body = '账号快照在本地保持同步；每次写入前还会再次查询票据库存，确认守卫通过才会发送。';
+      body = '';
     }
 
+    final inset = era ? 24.0 : 28.0;
     return Container(
+      width: era ? double.infinity : null,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: extra.hero,
-        borderRadius: BorderRadius.circular(36),
+        borderRadius: BorderRadius.circular(era ? 28 : 36),
       ),
       child: Stack(
         children: <Widget>[
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _HeroBackdropPainter(
-                accent: extra.heroAccent,
-                mint: extra.heroMint,
-                lemon: extra.heroLemon,
+          if (era)
+            const Positioned.fill(child: EraBackdrop())
+          else
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _HeroBackdropPainter(
+                  accent: extra.heroAccent,
+                  mint: extra.heroMint,
+                  lemon: extra.heroLemon,
+                ),
               ),
             ),
-          ),
           Padding(
-            padding: const EdgeInsets.all(28),
+            padding: EdgeInsets.all(inset),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final wide = constraints.maxWidth >= 740;
@@ -293,7 +298,14 @@ class _HeroCard extends StatelessWidget {
                   onRefresh: onRefresh,
                 );
                 if (!active) {
-                  return left;
+                  if (!era || constraints.maxWidth < 600) return left;
+                  return Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: wide ? 14 : 0,
+                      vertical: 16,
+                    ),
+                    child: left,
+                  );
                 }
                 final panel = _HeroRatingPanel(controller: controller);
                 if (!wide) {
@@ -399,80 +411,103 @@ class _HeroLeft extends StatelessWidget {
     final theme = Theme.of(context);
     final extra = theme.extension<IchinoExtra>()!;
     final cream = extra.heroText;
+    final era = IchinoUiStyleScope.isGoogleEra(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final compact = era && screenWidth < 420;
+    final headline = switch (screenWidth) {
+      < 360 when era => theme.textTheme.headlineSmall,
+      < 420 when era => theme.textTheme.headlineMedium,
+      _ => theme.textTheme.headlineLarge,
+    };
+    final actionStyle = era
+        ? null
+        : FilledButton.styleFrom(
+            backgroundColor: extra.heroText,
+            foregroundColor: IchinoColors.ink,
+          );
     final active = controller.isLoggedIn;
     final previewOnly = controller.isPreviewOnly;
-    final preview = controller.preview;
+    final loginOnly = era && !active && !previewOnly && !controller.busyLogout;
     final snapshot = controller.snapshot;
     final host =
         Uri.tryParse(controller.config.normalizedServerBaseUrl)?.host ?? '';
-    return Column(
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              decoration: BoxDecoration(
-                color: statusBg,
-                borderRadius: BorderRadius.circular(100),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: statusFg,
-                      shape: BoxShape.circle,
+        if (!loginOnly) ...[
+          Row(
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: statusBg,
+                  borderRadius: BorderRadius.circular(100),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: statusFg,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 7),
-                  Text(
-                    statusLabel,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: statusFg,
-                      fontWeight: FontWeight.w800,
+                    const SizedBox(width: 7),
+                    Text(
+                      statusLabel,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: statusFg,
+                        fontWeight: era ? FontWeight.w500 : FontWeight.w800,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                'SESSION STATUS',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: cream.withValues(alpha: 0.5),
-                  letterSpacing: 1.5,
+                  ],
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 22),
+              if (!era) ...[
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    'SESSION STATUS',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: cream.withValues(alpha: 0.5),
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          SizedBox(height: compact ? 16 : 22),
+        ],
         Text(
           title,
-          style: theme.textTheme.headlineLarge?.copyWith(
-            color: cream,
-            height: 1.1,
-          ),
+          style: headline?.copyWith(color: cream, height: era ? 1.25 : 1.1),
         ),
-        const SizedBox(height: 10),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: Text(
-            body,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: cream.withValues(alpha: 0.76),
-              height: 1.55,
+        if (loginOnly)
+          const SizedBox(height: 16)
+        else ...[
+          const SizedBox(height: 10),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: era ? 680 : 620),
+            child: Text(
+              body,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontSize: compact ? 15 : null,
+                color: cream.withValues(alpha: 0.76),
+                height: 1.55,
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 24),
+          const SizedBox(height: 24),
+        ],
         if (active && cooling)
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -481,7 +516,7 @@ class _HeroLeft extends StatelessWidget {
                 formatCountdown(remaining),
                 style: theme.textTheme.displaySmall?.copyWith(
                   color: extra.heroAccent,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: era ? FontWeight.w500 : FontWeight.w800,
                   fontFeatures: const <FontFeature>[
                     FontFeature.tabularFigures(),
                   ],
@@ -541,14 +576,20 @@ class _HeroLeft extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Icon(Icons.verified_rounded, color: extra.heroMint, size: 18),
+                IchinoIcon(
+                  Icons.verified_rounded,
+                  color: extra.heroMint,
+                  size: 18,
+                ),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
                     '发包通道已解锁 · 写入前自动复查票据库存',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: extra.heroMint,
-                    ),
+                    style:
+                        (compact
+                                ? theme.textTheme.labelMedium
+                                : theme.textTheme.labelLarge)
+                            ?.copyWith(color: extra.heroMint),
                   ),
                 ),
               ],
@@ -556,74 +597,13 @@ class _HeroLeft extends StatelessWidget {
           )
         else if (active)
           FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: extra.heroText,
-              foregroundColor: IchinoColors.ink,
-            ),
+            style: actionStyle,
             onPressed: controller.busyRefresh ? null : onRefresh,
-            icon: const Icon(Icons.sync_rounded, size: 18),
+            icon: const IchinoIcon(Icons.sync_rounded, size: 18),
             label: Text(controller.busyRefresh ? '同步中…' : '立即同步账号数据'),
           )
-        else if (previewOnly)
-          Wrap(
-            spacing: 12,
-            runSpacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: extra.heroText,
-                  foregroundColor: IchinoColors.ink,
-                ),
-                onPressed: controller.busyLogin ? null : onLogin,
-                icon: controller.busyLogin
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.login_rounded, size: 18),
-                label: Text(controller.busyLogin ? '登录中…' : '登录游戏服务器'),
-              ),
-              Text(
-                preview?.isLogin == true
-                    ? '当前账号正在游玩，登录将发送 UserLoginApi'
-                    : 'Preview 模式只读，登录后立即同步数据，写入冷却 60 秒',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: cream.withValues(alpha: 0.6),
-                ),
-              ),
-            ],
-          )
         else
-          Wrap(
-            spacing: 12,
-            runSpacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: extra.heroText,
-                  foregroundColor: IchinoColors.ink,
-                ),
-                onPressed: controller.busyLogin ? null : onLogin,
-                icon: controller.busyLogin
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.login_rounded, size: 18),
-                label: Text(controller.busyLogin ? '登录中…' : '登录'),
-              ),
-              Text(
-                '连接参数在「设置」中配置；点按登录后粘贴二维码解析内容',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: cream.withValues(alpha: 0.6),
-                ),
-              ),
-            ],
-          ),
+          _loginAction(context, era, actionStyle, cream),
         if (active || previewOnly) ...<Widget>[
           const SizedBox(height: 22),
           Wrap(
@@ -653,6 +633,45 @@ class _HeroLeft extends StatelessWidget {
         ],
       ],
     );
+
+    if (!loginOnly) return content;
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: compact ? 44 : 48),
+      child: content,
+    );
+  }
+
+  Widget _loginAction(
+    BuildContext context,
+    bool era,
+    ButtonStyle? style,
+    Color foreground,
+  ) {
+    final preview = controller.isPreviewOnly;
+    final button = FilledButton.icon(
+      style: style,
+      onPressed: controller.busyLogin ? null : onLogin,
+      icon: controller.busyLogin
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : IchinoIcon(
+              era && !preview
+                  ? Icons.qr_code_scanner_rounded
+                  : Icons.login_rounded,
+              size: 18,
+            ),
+      label: Text(controller.busyLogin ? '登录中…' : (preview ? '登录游戏服务器' : '登录')),
+    );
+
+    return Wrap(
+      spacing: 12,
+      runSpacing: 10,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [button],
+    );
   }
 }
 
@@ -675,7 +694,7 @@ class _HeroMeta extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 14, color: cream.withValues(alpha: 0.65)),
+          IchinoIcon(icon, size: 14, color: cream.withValues(alpha: 0.65)),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -703,6 +722,7 @@ class _HeroRatingPanel extends StatelessWidget {
     final theme = Theme.of(context);
     final extra = theme.extension<IchinoExtra>()!;
     final cream = extra.heroText;
+    final era = IchinoUiStyleScope.isGoogleEra(context);
     final snapshot = controller.snapshot;
     final active = controller.isLoggedIn;
     Widget child;
@@ -713,7 +733,11 @@ class _HeroRatingPanel extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(Icons.bolt_rounded, size: 18, color: extra.heroLemon),
+              IchinoIcon(
+                Icons.bolt_rounded,
+                size: era ? 21 : 18,
+                color: era ? theme.colorScheme.primary : extra.heroLemon,
+              ),
               const SizedBox(width: 6),
               Text(
                 'PLAYER RATING',
@@ -731,7 +755,7 @@ class _HeroRatingPanel extends StatelessWidget {
               '${snapshot.playerRating}',
               style: theme.textTheme.displayMedium?.copyWith(
                 color: cream,
-                fontWeight: FontWeight.w800,
+                fontWeight: era ? FontWeight.w500 : FontWeight.w800,
                 height: 1.0,
               ),
             ),
@@ -776,7 +800,11 @@ class _HeroRatingPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(Icons.hourglass_top_rounded, size: 38, color: extra.heroLemon),
+          IchinoIcon(
+            Icons.hourglass_top_rounded,
+            size: 38,
+            color: extra.heroLemon,
+          ),
           const SizedBox(height: 16),
           Text(
             controller.busyRefresh ? '同步中' : '待同步',
@@ -797,7 +825,7 @@ class _HeroRatingPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(Icons.timer_outlined, size: 34, color: extra.heroAccent),
+          IchinoIcon(Icons.timer_outlined, size: 34, color: extra.heroAccent),
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -842,9 +870,11 @@ class _HeroRatingPanel extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       constraints: const BoxConstraints(minHeight: 260),
       decoration: BoxDecoration(
-        color: cream.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: cream.withValues(alpha: 0.14)),
+        color: era
+            ? theme.colorScheme.surfaceContainer.withValues(alpha: 0.7)
+            : cream.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(era ? 24 : 28),
+        border: Border.all(color: cream.withValues(alpha: era ? 0.06 : 0.14)),
       ),
       child: child,
     );
@@ -917,7 +947,7 @@ class _TicketBlockCard extends StatelessWidget {
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  Icon(
+                  IchinoIcon(
                     Icons.warning_amber_rounded,
                     color: scheme.onErrorContainer,
                     size: 24,
@@ -964,7 +994,7 @@ class _TicketBlockCard extends StatelessWidget {
               foregroundColor: scheme.onError,
             ),
             onPressed: controller.busyWrite ? null : onDestroy,
-            icon: const Icon(Icons.delete_sweep_rounded, size: 18),
+            icon: const IchinoIcon(Icons.delete_sweep_rounded, size: 18),
             label: Text(controller.busyWrite ? '正在销毁…' : '销毁票据'),
           );
           if (!wide) {
@@ -1149,6 +1179,7 @@ class _ActivityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final era = IchinoUiStyleScope.isGoogleEra(context);
     final logs = controller.logs.take(5).toList();
     return ExpressiveCard(
       padding: const EdgeInsets.all(24),
@@ -1168,7 +1199,7 @@ class _ActivityCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('最近活动', style: theme.textTheme.titleLarge),
-                    Text('操作与请求记录', style: theme.textTheme.bodySmall),
+                    if (!era) Text('操作与请求记录', style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
@@ -1180,15 +1211,28 @@ class _ActivityCard extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 16),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHigh.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(20),
-              ),
+              decoration: era
+                  ? null
+                  : BoxDecoration(
+                      color: scheme.surfaceContainerHigh.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
               child: Column(
                 children: <Widget>[
-                  Icon(Icons.inbox_rounded, size: 30, color: scheme.outline),
+                  IchinoIcon(
+                    Icons.inbox_rounded,
+                    size: 30,
+                    color: scheme.outline,
+                  ),
                   const SizedBox(height: 8),
-                  Text('还没有活动记录', style: theme.textTheme.bodyMedium),
+                  Text(
+                    '还没有活动记录',
+                    style: era
+                        ? theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          )
+                        : theme.textTheme.bodyMedium,
+                  ),
                 ],
               ),
             )
@@ -1210,7 +1254,11 @@ class _ActivityCard extends StatelessWidget {
                         color: visual.color.withValues(alpha: 0.13),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(visual.icon, size: 17, color: visual.color),
+                      child: IchinoIcon(
+                        visual.icon,
+                        size: 17,
+                        color: visual.color,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

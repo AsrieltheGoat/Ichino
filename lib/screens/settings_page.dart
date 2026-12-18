@@ -33,7 +33,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   final Map<String, TextEditingController> _edit =
       <String, TextEditingController>{};
-  late bool _isContinue;
+  final _stylePickerKey = GlobalKey();
   late String _themeMode;
   late String _themeColor;
   late String _uiStyle;
@@ -86,24 +86,26 @@ class _SettingsPageState extends State<SettingsPage> {
     _put('aesIv', config.aesIv);
     _put('obf', config.obfuscateParam);
     _put('header', config.httpHeaderEncryption);
-    _put('clientId', config.clientId);
     _put('regionId', config.regionId.toString());
     _put('regionName', config.regionName);
     _put('placeId', config.placeId.toString());
     _put('placeName', config.placeName);
-    _put('token', config.token);
-    _put('genericFlag', config.genericFlag.toString());
     _put('poUrl', config.powerOnUrl);
     _put('poGame', config.powerOnGameId);
     _put('poVer', config.powerOnVersion);
     _put('poSerial', config.powerOnSerial);
+    _put(
+      'poKeyChipId',
+      config.powerOnKeyChipId.isNotEmpty
+          ? config.powerOnKeyChipId
+          : config.clientId,
+    );
     _put('poFormat', config.powerOnFormatVersion.toString());
     _put('poFirm', config.powerOnFirmVersion);
     _put('poBoot', config.powerOnBootVersion);
     _put('poIp', config.powerOnIp);
     _put('chimeEndpoint', config.chimeEndpoint);
     _put('chimeSalt', config.chimeSalt);
-    _isContinue = config.isContinue;
     _themeMode = config.themeMode;
     _themeColor = config.themeColor;
     _uiStyle = config.uiStyle;
@@ -115,6 +117,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   AppConfig _collect() {
     int number(String key) => int.tryParse(_edit[key]!.text.trim()) ?? 0;
+    final keyChipId = _edit['poKeyChipId']!.text.trim();
 
     return AppConfig(
       serverBaseUrl: _edit['server']!.text.trim(),
@@ -124,18 +127,17 @@ class _SettingsPageState extends State<SettingsPage> {
       httpHeaderEncryption: _edit['header']!.text.trim(),
       userId: controller.config.userId,
       accessCode: controller.config.accessCode,
-      clientId: _edit['clientId']!.text.trim(),
+      clientId: keyChipId,
       regionId: number('regionId'),
       regionName: _edit['regionName']!.text.trim(),
       placeId: number('placeId'),
       placeName: _edit['placeName']!.text.trim(),
-      token: _edit['token']!.text.trim(),
-      isContinue: _isContinue,
-      genericFlag: number('genericFlag'),
+      token: controller.config.token,
       powerOnUrl: _edit['poUrl']!.text.trim(),
       powerOnGameId: _edit['poGame']!.text.trim(),
       powerOnVersion: _edit['poVer']!.text.trim(),
       powerOnSerial: _edit['poSerial']!.text.trim(),
+      powerOnKeyChipId: keyChipId,
       powerOnFormatVersion: number('poFormat'),
       powerOnFirmVersion: _edit['poFirm']!.text.trim(),
       powerOnBootVersion: _edit['poBoot']!.text.trim(),
@@ -169,13 +171,41 @@ class _SettingsPageState extends State<SettingsPage> {
     _autoSavePending = false;
     await controller.updateConfig(_collect());
     if (!mounted) return;
-    await controller.powerOnFetch();
+    final result = await controller.powerOnFetch();
+    if (!mounted) return;
+    if (result == null) {
+      _reload();
+      showIchinoSnack(
+        context,
+        controller.logs.first.message,
+        error: controller.logs.first.level == LogLevel.error,
+      );
+      return;
+    }
+    final region = result.regionName.isEmpty ? '（未返回）' : result.regionName;
+    final place = result.placeName.isEmpty ? '（未返回）' : result.placeName;
+    final confirmed = await showIchinoConfirm(
+      context,
+      title: '使用 PowerOn 返回的内容作为新配置？',
+      body:
+          '地区：$region\n'
+          '店铺：$place\n\n'
+          '确认后会更新地区、店铺、clientId 与 token；服务器地址保持不变。',
+      confirmLabel: '使用返回数据',
+    );
+    if (!mounted) return;
+    if (!confirmed) {
+      _reload();
+      showIchinoSnack(context, '已保留当前配置');
+      return;
+    }
+    final applied = await controller.applyPowerOnResult(result);
     if (!mounted) return;
     _reload();
     showIchinoSnack(
       context,
-      controller.logs.first.message,
-      error: controller.logs.first.level == LogLevel.error,
+      applied ? '已应用 PowerOn 返回配置' : controller.logs.first.message,
+      error: !applied,
     );
   }
 
@@ -220,7 +250,6 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final monetSelected = _themeColor == AppConfig.systemThemeColor;
     final themePreviewColor = monetSelected
         ? (_monetAccent ?? IchinoTheme.defaultSeed)
@@ -232,7 +261,6 @@ class _SettingsPageState extends State<SettingsPage> {
           context,
           icon: Icons.hub_rounded,
           title: '服务器与传输加密',
-          subtitle: '请求 URL 按客户端规则生成。',
           children: <Widget>[
             _field(
               'server',
@@ -262,33 +290,11 @@ class _SettingsPageState extends State<SettingsPage> {
           context,
           icon: Icons.badge_rounded,
           title: '机台与地区',
-          subtitle: '机台标识、地区、店铺与 token。',
           children: <Widget>[
-            _field('clientId', 'clientId（Keychip 短码）'),
             _field('regionId', 'regionId', keyboard: TextInputType.number),
             _field('regionName', 'regionName'),
             _field('placeId', 'placeId', keyboard: TextInputType.number),
             _field('placeName', 'placeName'),
-            _field('token', 'token', helper: '可留空，退出或 PowerOn 返回时会更新'),
-            _field(
-              'genericFlag',
-              'genericFlag',
-              keyboard: TextInputType.number,
-            ),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text('isContinue', style: theme.textTheme.titleSmall),
-                ),
-                IchinoSwitch(
-                  value: _isContinue,
-                  onChanged: (value) {
-                    setState(() => _isContinue = value);
-                    _scheduleAutoSave();
-                  },
-                ),
-              ],
-            ),
           ],
         ),
         const SizedBox(height: 18),
@@ -296,30 +302,25 @@ class _SettingsPageState extends State<SettingsPage> {
           context,
           icon: Icons.rocket_launch_rounded,
           title: 'PowerOn 地区信息',
-          subtitle: '手动获取地区和店铺信息，不会随登录发送。',
           children: <Widget>[
-            _field(
-              'poUrl',
-              'PowerOn 端点',
-              helper: 'https://at.sys-allnet.cn/net/initialize',
-            ),
-            _field('poGame', 'title_id', helper: 'SDGB'),
+            _field('poUrl', 'PowerOn 端点'),
+            _field('poGame', 'title_id'),
             _field('poVer', 'title_ver'),
+            _field('poKeyChipId', 'KeyChipID'),
             Align(
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: scheme.tertiaryContainer,
-                  foregroundColor: scheme.onTertiaryContainer,
-                ),
                 onPressed: controller.busyPowerOn ? null : _fetchPowerOn,
                 icon: controller.busyPowerOn
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: theme.colorScheme.onPrimary,
+                        ),
                       )
-                    : const Icon(Icons.rocket_launch_rounded, size: 18),
+                    : const IchinoIcon(Icons.rocket_launch_rounded, size: 18),
                 label: Text(
                   controller.busyPowerOn ? 'PowerOn 请求中…' : '获取 PowerOn',
                 ),
@@ -332,7 +333,6 @@ class _SettingsPageState extends State<SettingsPage> {
           context,
           icon: Icons.palette_rounded,
           title: '外观',
-          subtitle: '选择界面风格、主题模式与主题色。',
           children: <Widget>[
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,10 +340,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text('界面风格', style: theme.textTheme.labelMedium),
                 const SizedBox(height: 8),
                 Wrap(
+                  key: _stylePickerKey,
                   spacing: 10,
                   runSpacing: 10,
                   children: <Widget>[
-                    _uiStyleChip('Material', 'material', Icons.widgets_rounded),
+                    _uiStyleChip(
+                      'Google Era',
+                      AppConfig.defaultUiStyle,
+                      Icons.widgets_rounded,
+                    ),
                     _uiStyleChip('MiuiX', 'miuix', Icons.auto_awesome_rounded),
                   ],
                 ),
@@ -368,7 +373,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   children: <Widget>[
                     Text('主题色', style: theme.textTheme.labelMedium),
                     const SizedBox(width: 10),
-                    Icon(Icons.circle, size: 12, color: themePreviewColor),
+                    IchinoIcon(
+                      Icons.circle,
+                      size: 12,
+                      color: themePreviewColor,
+                      filled: true,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -386,7 +396,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                       onPressed: _pickCustomThemeColor,
-                      icon: const Icon(Icons.colorize_rounded, size: 16),
+                      icon: const IchinoIcon(Icons.colorize_rounded, size: 16),
                       label: const Text('自定义'),
                     ),
                   ],
@@ -398,7 +408,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   children: <Widget>[
                     if (_monetAccent != null)
                       ChoiceChip(
-                        avatar: Icon(
+                        avatar: IchinoIcon(
                           Icons.auto_awesome_rounded,
                           size: 16,
                           color: _monetAccent,
@@ -414,7 +424,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '主题色同时用于 Material 与 MiuiX。',
+                  '主题色同时用于 Google Era 与 MiuiX。',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -443,14 +453,17 @@ class _SettingsPageState extends State<SettingsPage> {
                   onPressed: controller.busyLogin || controller.busyLogout
                       ? null
                       : _importLegacyConfig,
-                  icon: const Icon(Icons.content_paste_go_rounded, size: 18),
+                  icon: const IchinoIcon(
+                    Icons.content_paste_go_rounded,
+                    size: 18,
+                  ),
                   label: const Text('导入配置'),
                 ),
                 OutlinedButton.icon(
                   onPressed: controller.busyLogin || controller.busyLogout
                       ? null
                       : _exportLegacyConfig,
-                  icon: const Icon(Icons.upload_rounded, size: 18),
+                  icon: const IchinoIcon(Icons.upload_rounded, size: 18),
                   label: const Text('导出配置'),
                 ),
               ],
@@ -461,14 +474,24 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  void _applyUiStyle(String value) {
+  Future<void> _applyUiStyle(String value) async {
     final next = AppConfig.normalizeUiStyle(value, fallback: _uiStyle);
     if (_uiStyle == next) return;
     setState(() => _uiStyle = next);
     _autoSaveTimer?.cancel();
     _autoSaveTimer = null;
     _autoSavePending = false;
-    unawaited(controller.updateConfig(_collect()));
+    await controller.updateConfig(_collect());
+
+    // 侧栏宽度变化时，上方的表单可能从双列变成单列。
+    await WidgetsBinding.instance.endOfFrame;
+    final picker = _stylePickerKey.currentContext;
+    if (picker != null && picker.mounted) {
+      await Scrollable.ensureVisible(
+        picker,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    }
   }
 
   Widget _uiStyleChip(String label, String value, IconData icon) {
@@ -477,7 +500,7 @@ class _SettingsPageState extends State<SettingsPage> {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 16),
+          IchinoIcon(icon, size: 16),
           const SizedBox(width: 6),
           Text(label),
         ],
@@ -493,7 +516,7 @@ class _SettingsPageState extends State<SettingsPage> {
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 16),
+          IchinoIcon(icon, size: 16),
           const SizedBox(width: 6),
           Text(label),
         ],
@@ -619,7 +642,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
             child: selected
-                ? Icon(Icons.check_rounded, size: 18, color: checkColor)
+                ? IchinoIcon(Icons.check_rounded, size: 18, color: checkColor)
                 : null,
           ),
         ),
@@ -631,7 +654,6 @@ class _SettingsPageState extends State<SettingsPage> {
     BuildContext context, {
     required IconData icon,
     required String title,
-    required String subtitle,
     required List<Widget> children,
     Widget? trailing,
   }) {
@@ -650,9 +672,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    const SizedBox(height: 5),
                     Text(title, style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text(subtitle, style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
@@ -711,7 +732,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ? IconButton(
                 tooltip: obscure ? '显示' : '隐藏',
                 onPressed: onToggle,
-                icon: Icon(
+                icon: IchinoIcon(
                   obscure
                       ? Icons.visibility_rounded
                       : Icons.visibility_off_rounded,

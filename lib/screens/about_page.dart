@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/ichino_theme.dart';
+import '../widgets/google_era.dart';
 import '../widgets/ichino_widgets.dart';
 
 class AboutPage extends StatelessWidget {
@@ -34,7 +36,11 @@ class AboutPage extends StatelessWidget {
         final theme = Theme.of(dialogContext);
         final scheme = theme.colorScheme;
         return AlertDialog(
-          icon: Icon(Icons.balance_rounded, color: scheme.primary, size: 30),
+          icon: IchinoIcon(
+            Icons.balance_rounded,
+            color: scheme.primary,
+            size: 30,
+          ),
           title: const Text('GPL-3.0 许可证要点'),
           content: SizedBox(
             width: 520,
@@ -159,36 +165,45 @@ class _AboutHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final era = IchinoUiStyleScope.isGoogleEra(context);
     final isDark = theme.brightness == Brightness.dark;
     final base = isDark ? const Color(0xFF04060A) : IchinoColors.ink;
-    const heroText = Color(0xFFF5F8FF);
+    final heroText = era
+        ? theme.colorScheme.onSurface
+        : const Color(0xFFF5F8FF);
     final accent = Color.lerp(base, const Color(0xFF1F4BFF), 0.42)!;
 
     return Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: <Color>[base, accent],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(34),
+        color: era ? theme.colorScheme.surfaceContainerLow : null,
+        gradient: era
+            ? null
+            : LinearGradient(
+                colors: <Color>[base, accent],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+        borderRadius: BorderRadius.circular(era ? 28 : 34),
       ),
       child: Stack(
         children: <Widget>[
-          Positioned(
-            right: -70,
-            top: -95,
-            child: Container(
-              width: 230,
-              height: 230,
-              decoration: BoxDecoration(
-                color: const Color(0xFF6F93FF).withValues(alpha: 0.18),
-                shape: BoxShape.circle,
+          if (era)
+            const Positioned.fill(child: EraBackdrop())
+          else
+            Positioned(
+              right: -70,
+              top: -95,
+              child: Container(
+                width: 230,
+                height: 230,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF6F93FF).withValues(alpha: 0.18),
+                  shape: BoxShape.circle,
+                ),
               ),
             ),
-          ),
           Padding(
             padding: const EdgeInsets.all(28),
             child: Column(
@@ -206,7 +221,9 @@ class _AboutHero extends StatelessWidget {
                             '关于 Ichino',
                             style: theme.textTheme.headlineMedium?.copyWith(
                               color: heroText,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: era
+                                  ? FontWeight.w500
+                                  : FontWeight.w800,
                               height: 1.1,
                             ),
                           ),
@@ -255,24 +272,33 @@ class _HeroBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    const heroText = Color(0xFFF5F8FF);
+    final era = IchinoUiStyleScope.isGoogleEra(context);
+    final heroText = era
+        ? theme.colorScheme.onSurface
+        : const Color(0xFFF5F8FF);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
+        color: era
+            ? theme.colorScheme.surfaceContainerLow.withValues(alpha: 0.72)
+            : Colors.white.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+        border: Border.all(
+          color: era
+              ? heroText.withValues(alpha: 0.08)
+              : Colors.white.withValues(alpha: 0.16),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(icon, size: 15, color: heroText.withValues(alpha: 0.86)),
+          IchinoIcon(icon, size: 15, color: heroText.withValues(alpha: 0.86)),
           const SizedBox(width: 6),
           Text(
             label,
             style: theme.textTheme.labelMedium?.copyWith(
               color: heroText,
-              fontWeight: FontWeight.w700,
+              fontWeight: era ? FontWeight.w500 : FontWeight.w700,
             ),
           ),
         ],
@@ -353,7 +379,7 @@ class _OpenSourceCard extends StatelessWidget {
             children: <Widget>[
               FilledButton.icon(
                 onPressed: onShowSummary,
-                icon: const Icon(Icons.article_rounded, size: 18),
+                icon: const IchinoIcon(Icons.article_rounded, size: 18),
                 label: const Text('查看许可证要点'),
               ),
             ],
@@ -393,20 +419,14 @@ class _ResourcesCard extends StatelessWidget {
                   children: <Widget>[
                     Text('资源与致谢', style: theme.textTheme.titleLarge),
                     const SizedBox(height: 2),
-                    Text('落雪查分器（LXNS）', style: theme.textTheme.bodySmall),
+                    Text(
+                      '玩家头像与歌曲别名数据来自落雪查分器。',
+                      style: theme.textTheme.bodySmall,
+                    ),
                   ],
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 18),
-          _NoticeBox(
-            icon: Icons.favorite_rounded,
-            text:
-                '玩家头像与歌曲别名数据来自落雪查分器，'
-                '感谢其资源与 API 支持。',
-            background: scheme.secondaryContainer.withValues(alpha: 0.55),
-            foreground: scheme.onSecondaryContainer,
           ),
           const SizedBox(height: 16),
           _ResourceTile(
@@ -445,14 +465,6 @@ class _ResourcesCard extends StatelessWidget {
               PillTag(label: 'GPL-3.0', icon: Icons.code_rounded),
             ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            '相关资源权利归落雪查分器及其作者所有。',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-              height: 1.55,
-            ),
-          ),
         ],
       ),
     );
@@ -485,7 +497,7 @@ class _NoticeBox extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, color: foreground, size: 20),
+          IchinoIcon(icon, color: foreground, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -582,7 +594,7 @@ class _ResourceTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, color: scheme.primary, size: 20),
+            child: IchinoIcon(icon, color: scheme.primary, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -622,7 +634,7 @@ class _ResourceTile extends StatelessWidget {
           IconButton(
             tooltip: tooltip,
             onPressed: onCopy,
-            icon: const Icon(Icons.copy_rounded, size: 18),
+            icon: const IchinoIcon(Icons.copy_rounded, size: 18),
           ),
         ],
       ),

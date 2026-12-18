@@ -203,6 +203,142 @@ class A000Mapping {
     );
   }
 
+  factory A000Mapping.empty() => const A000Mapping(
+    source: '',
+    collectionTypes: <CollectionTypeInfo>[],
+    collections: <int, List<CollectionItem>>{},
+    collectionLabels: <int, String>{},
+    partners: <PartnerInfo>[],
+    tickets: <TicketInfo>[],
+    songs: <SongInfo>[],
+  );
+
+  static List<T> _mergeById<T>(
+    List<T> current,
+    List<T> incoming,
+    int Function(T) idOf, {
+    bool allowZero = false,
+  }) {
+    final merged = <int, T>{for (final item in current) idOf(item): item};
+    for (final item in incoming) {
+      final id = idOf(item);
+      if (allowZero ? id >= 0 : id > 0) merged[id] = item;
+    }
+    final list = merged.values.toList()
+      ..sort((a, b) => idOf(a).compareTo(idOf(b)));
+    return list;
+  }
+
+  bool get isEmpty =>
+      collectionTypes.isEmpty &&
+      collections.values.every((items) => items.isEmpty) &&
+      partners.isEmpty &&
+      tickets.isEmpty &&
+      songs.isEmpty;
+
+  /// 将新解析出的 OPT mapping 合并进当前映射，按 ID 覆盖、补充缺失条目。
+  A000Mapping merge(A000Mapping incoming) {
+    final mergedLabels = <int, String>{...collectionLabels};
+    mergedLabels.addEntries(
+      incoming.collectionLabels.entries
+          .where((entry) => entry.value.trim().isNotEmpty)
+          .map((entry) => MapEntry(entry.key, entry.value)),
+    );
+    final mergedCollections = <int, List<CollectionItem>>{
+      for (final entry in collections.entries) entry.key: List.of(entry.value),
+    };
+    for (final entry in incoming.collections.entries) {
+      final merged = <int, CollectionItem>{
+        for (final item in mergedCollections[entry.key] ?? const [])
+          item.id: item,
+      };
+      for (final item in entry.value) {
+        if (item.id > 0) merged[item.id] = item;
+      }
+      final list = merged.values.toList()..sort((a, b) => a.id.compareTo(b.id));
+      if (list.isNotEmpty) mergedCollections[entry.key] = list;
+    }
+    return A000Mapping(
+      source: incoming.source.trim().isEmpty ? source : incoming.source,
+      collectionTypes: _mergeById(
+        collectionTypes,
+        incoming.collectionTypes,
+        (item) => item.id,
+        allowZero: true,
+      ),
+      collections: mergedCollections,
+      collectionLabels: mergedLabels,
+      partners: _mergeById(partners, incoming.partners, (item) => item.id),
+      tickets: _mergeById(tickets, incoming.tickets, (item) => item.id),
+      songs: _mergeById(songs, incoming.songs, (item) => item.id),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final kinds = collections.keys.toList()..sort();
+    return <String, dynamic>{
+      'source': source,
+      'collectionTypes': <dynamic>[
+        for (final item in collectionTypes)
+          <String, dynamic>{
+            'id': item.id,
+            'key': item.key,
+            'genreName': item.genreName,
+            'twoLine': item.twoLine,
+          },
+      ],
+      'collections': <String, dynamic>{
+        for (final kind in kinds)
+          '$kind': <String, dynamic>{
+            'kind': kind,
+            'label': collectionLabels[kind] ?? '',
+            'items': <dynamic>[
+              for (final item in collections[kind] ?? const [])
+                <String, dynamic>{
+                  'id': item.id,
+                  'name': item.name,
+                  'genre': item.genre,
+                },
+            ],
+          },
+      },
+      'partners': <dynamic>[
+        for (final item in partners)
+          <String, dynamic>{
+            'id': item.id,
+            'name': item.name,
+            'genre': item.genre,
+          },
+      ],
+      'tickets': <dynamic>[
+        for (final item in tickets)
+          <String, dynamic>{
+            'id': item.id,
+            'name': item.name,
+            'ticketKind': item.kindId,
+            'kindName': item.kindName,
+            'isMoney': item.isPaid,
+            'areaPercent': item.areaPercent,
+            'maxCount': item.maxCount,
+            'detail': item.detail,
+          },
+      ],
+      'songs': <dynamic>[
+        for (final item in songs)
+          <String, dynamic>{
+            'id': item.id,
+            'name': item.name,
+            'artist': item.artist,
+            'genre': item.genre,
+            'versionName': item.versionName,
+            'lockType': item.lockType,
+            'eventId': item.eventId,
+            'disable': item.disable,
+          },
+      ],
+    };
+  }
+
   List<CollectionItem> collectionFor(int kind) =>
       collections[kind] ?? const <CollectionItem>[];
 

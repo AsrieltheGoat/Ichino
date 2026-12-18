@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/aime_login_client.dart';
+import 'ichino_icon.dart';
 
 class QrLoginRequest {
   const QrLoginRequest({required this.qrContent, required this.previewMode});
@@ -70,7 +71,7 @@ class _QrLoginDialogState extends State<_QrLoginDialog> {
     final theme = Theme.of(context);
     final errorText = _formatError;
     return AlertDialog(
-      icon: Icon(
+      icon: IchinoIcon(
         Icons.qr_code_scanner_rounded,
         color: theme.colorScheme.primary,
         size: 30,

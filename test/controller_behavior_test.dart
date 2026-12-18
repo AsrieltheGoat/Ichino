@@ -165,7 +165,7 @@ void main() {
         clientId: 'CLIENT-1',
         regionId: 1,
         placeId: 1,
-        powerOnUrl: IchinoDefaults.powerOnUrl,
+        powerOnUrl: 'http://poweron.local/net/initialize',
         powerOnVersion: '1.60',
         usePowerOn: true,
       );
@@ -176,8 +176,99 @@ void main() {
       expect(counter.calls, 0);
       expect(controller.inCooldown, isTrue);
 
-      await controller.powerOnFetch();
+      final result = await controller.powerOnFetch();
       expect(counter.calls, 1);
+      expect(result, isNotNull);
+      // PowerOn 返回后不自动写入配置，等待用户确认。
+      expect(
+        controller.config.serverBaseUrl,
+        isNot('http://should.not.be.used/'),
+      );
+      expect(controller.config.regionId, 1);
+      expect(await controller.applyPowerOnResult(result!), isTrue);
+      expect(controller.config.serverBaseUrl, activeConfig.serverBaseUrl);
+      expect(controller.config.regionId, 999);
+      expect(controller.config.regionName, 'WRONG');
+      expect(controller.config.placeId, 999);
+      expect(controller.config.placeName, 'WRONG');
+      expect(controller.config.token, 'WRONG');
+
+      controller.dispose();
+    },
+  );
+
+  test(
+    'logout does not replace saved token with logout response token',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      late AppConfig activeConfig;
+      final mock = MockClient((request) async {
+        final url = request.url.toString();
+        final loginHash = IchinoCipher.obfuscate(
+          'UserLoginApi',
+          activeConfig.obfuscateParam,
+        );
+        final logoutHash = IchinoCipher.obfuscate(
+          'UserLogoutApi',
+          activeConfig.obfuscateParam,
+        );
+        if (url.endsWith(loginHash)) {
+          return http.Response.bytes(
+            IchinoCipher.encodeGameRequest(<String, dynamic>{
+              'returnCode': 1,
+              'loginId': 77,
+              'loginDateTime': 1700000000,
+            }, activeConfig),
+            200,
+            headers: <String, String>{
+              'set-cookie': 'JSESSIONID=testcookie; Path=/',
+            },
+          );
+        }
+        if (url.endsWith(logoutHash)) {
+          return http.Response.bytes(
+            IchinoCipher.encodeGameRequest(<String, dynamic>{
+              'returnCode': 1,
+              'token': 'logout-new-token',
+            }, activeConfig),
+            200,
+          );
+        }
+        fail('unexpected request: $url');
+      });
+      final controller = AppController(
+        gameClient: GameClient(httpClient: mock),
+        repository: _StaticRepository(),
+        songAliasService: _FakeSongAliasService(),
+      );
+      await controller.init();
+      activeConfig = controller.config.copyWith(
+        serverBaseUrl: IchinoDefaults.serverBaseUrl,
+        aesKey: IchinoDefaults.aesKey,
+        aesIv: IchinoDefaults.aesIv,
+        obfuscateParam: IchinoDefaults.obfuscateParam,
+        httpHeaderEncryption: IchinoDefaults.httpHeaderEncryption,
+        userId: 123456,
+        accessCode: '12345678901234567890',
+        clientId: 'CLIENT-1',
+        regionId: 1,
+        placeId: 1,
+        token: 'login-token',
+      );
+      await controller.updateConfig(activeConfig);
+      expect(await controller.login(), isTrue);
+      expect(controller.config.token, 'login-token');
+      expect(controller.session, isNotNull);
+
+      expect(await controller.logout(), isTrue);
+      expect(controller.session, isNull);
+      expect(controller.config.token, 'login-token');
+      final prefs = await SharedPreferences.getInstance();
+      final persisted = AppConfig.fromJson(
+        jsonDecode(prefs.getString('ichino.config.v2')!)
+            as Map<String, dynamic>,
+      );
+      expect(persisted.token, 'login-token');
 
       controller.dispose();
     },

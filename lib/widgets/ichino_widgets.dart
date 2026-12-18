@@ -3,7 +3,10 @@ import 'package:flutter_miuix/miuix.dart';
 
 import '../state/app_controller.dart';
 import '../theme/ichino_theme.dart';
+import 'ichino_icon.dart';
 import 'window_frame.dart';
+
+export 'ichino_icon.dart';
 
 class IchinoLogo extends StatelessWidget {
   const IchinoLogo({super.key, this.size = 46});
@@ -12,70 +15,21 @@ class IchinoLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: <Color>[IchinoColors.blue, IchinoColors.blueLight],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(size * 0.32),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: IchinoColors.blue.withValues(alpha: 0.32),
-            blurRadius: size * 0.45,
-            offset: Offset(0, size * 0.14),
-          ),
-        ],
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.28),
+      child: Image.asset(
+        'assets/icon/ichino_icon.png',
+        width: size,
+        height: size,
+        cacheWidth: 192,
+        excludeFromSemantics: true,
       ),
-      child: CustomPaint(painter: _IchinoMarkPainter()),
     );
   }
 }
 
 class IchinoColors {
-  static const Color blue = Color(0xFF1F4BFF);
-  static const Color blueLight = Color(0xFF6F93FF);
   static const Color ink = Color(0xFF08090C);
-}
-
-class _IchinoMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final ink = Paint()
-      ..color = IchinoColors.ink
-      ..strokeCap = StrokeCap.round;
-    final w = size.width;
-    final h = size.height;
-    final barHeight = h * 0.14;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.2, h * 0.27, w * 0.42, barHeight),
-        Radius.circular(barHeight),
-      ),
-      ink,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.2, h * 0.45, w * 0.6, barHeight),
-        Radius.circular(barHeight),
-      ),
-      ink,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.2, h * 0.63, w * 0.32, barHeight),
-        Radius.circular(barHeight),
-      ),
-      ink,
-    );
-    canvas.drawCircle(Offset(w * 0.72, h * 0.70), w * 0.085, ink);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class PageFrame extends StatelessWidget {
@@ -87,12 +41,15 @@ class PageFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final customChrome =
         kCustomWindowFrame && MediaQuery.sizeOf(context).width >= 1040;
+    final era = IchinoUiStyleScope.isGoogleEra(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 720;
-        final horizontal = compact ? 20.0 : 36.0;
+        final horizontal = era
+            ? (compact ? 14.0 : 24.0)
+            : (compact ? 20.0 : 36.0);
         final top = compact ? 16.0 : (customChrome ? kInlineChromeInset : 24.0);
-        return SingleChildScrollView(
+        final page = SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(horizontal, top, horizontal, 56),
           child: Center(
             child: ConstrainedBox(
@@ -103,6 +60,11 @@ class PageFrame extends StatelessWidget {
               ),
             ),
           ),
+        );
+        return Align(
+          alignment: Alignment.topCenter,
+          heightFactor: era ? null : 1,
+          child: page,
         );
       },
     );
@@ -198,7 +160,7 @@ class PillTag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (icon != null) ...<Widget>[
-            Icon(icon, size: 15, color: fg),
+            IchinoIcon(icon!, size: 15, color: fg),
             const SizedBox(width: 6),
           ],
           Text(
@@ -232,19 +194,21 @@ class IconBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final bg = background ?? scheme.primaryContainer;
-    final useMiuix = IchinoUiStyleScope.of(context) == IchinoUiStyle.miuix;
+    if (IchinoUiStyleScope.isGoogleEra(context)) {
+      return SizedBox.square(
+        dimension: size * 0.84,
+        child: Center(
+          child: IchinoIcon(icon, size: size * 0.7, color: scheme.primary),
+        ),
+      );
+    }
     return Container(
       width: size,
       height: size,
-      decoration: useMiuix
-          ? ShapeDecoration(
-              color: bg,
-              shape: MiuixSquircleBorder(cornerRadius: size * 0.32),
-            )
-          : BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(size * 0.32),
-            ),
+      decoration: ShapeDecoration(
+        color: bg,
+        shape: MiuixSquircleBorder(cornerRadius: size * 0.32),
+      ),
       alignment: Alignment.center,
       child: Icon(
         icon,
@@ -294,8 +258,17 @@ class SessionGateBanner extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final warning = controller.ticketBlocked;
-    final bg = warning ? scheme.errorContainer : scheme.secondaryContainer;
-    final fg = warning ? scheme.onErrorContainer : scheme.onSecondaryContainer;
+    final era = IchinoUiStyleScope.isGoogleEra(context);
+    final bg = warning
+        ? scheme.errorContainer
+        : era
+        ? scheme.primaryContainer
+        : scheme.secondaryContainer;
+    final fg = warning
+        ? scheme.onErrorContainer
+        : era
+        ? scheme.onPrimaryContainer
+        : scheme.onSecondaryContainer;
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -305,8 +278,12 @@ class SessionGateBanner extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          Icon(
-            warning ? Icons.warning_amber_rounded : Icons.timer_outlined,
+          IchinoIcon(
+            warning
+                ? Icons.warning_amber_rounded
+                : era && !controller.isLoggedIn
+                ? Icons.lock_outline_rounded
+                : Icons.timer_outlined,
             color: fg,
             size: 22,
           ),
@@ -316,7 +293,7 @@ class SessionGateBanner extends StatelessWidget {
               reason,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: fg,
-                fontWeight: FontWeight.w700,
+                fontWeight: era ? FontWeight.w500 : FontWeight.w700,
               ),
             ),
           ),
@@ -346,6 +323,7 @@ class StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final era = IchinoUiStyleScope.isGoogleEra(context);
     return ExpressiveCard(
       padding: const EdgeInsets.all(18),
       color: scheme.surfaceContainerLow,
@@ -354,7 +332,11 @@ class StatTile extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(icon, size: 18, color: accent ?? scheme.primary),
+              IchinoIcon(
+                icon,
+                size: era ? 21 : 18,
+                color: era ? scheme.primary : accent ?? scheme.primary,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -366,12 +348,18 @@ class StatTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text(
-            value,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
+          if (era)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value, style: theme.textTheme.headlineMedium),
+            )
+          else
+            Text(
+              value,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
           if (caption != null) ...<Widget>[
             const SizedBox(height: 4),
             Text(
@@ -416,7 +404,7 @@ Future<bool> showIchinoConfirm(
     context: context,
     builder: (dialogContext) {
       return AlertDialog(
-        icon: Icon(
+        icon: IchinoIcon(
           destructive
               ? Icons.warning_amber_rounded
               : Icons.help_outline_rounded,

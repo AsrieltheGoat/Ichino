@@ -227,9 +227,7 @@ class GameClient {
   Future<LoginResult> login(AppConfig config, {int? nowSeconds}) async {
     final now = nowSeconds ?? DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
-    // 扫码 / Preview 找回令牌后的登录使用参考实现（userLoginFull）的固定包：
-    // accessCode 为空、isContinue=false、dateTime=now-600、genericFlag=0。
-    // 旧式 accessCode 登录仍保留设置里的 isContinue / genericFlag。
+    // isContinue 固定 false，genericFlag 固定 0，不随旧配置或界面更改。
     final tokenLogin = config.accessCode.trim().isEmpty;
     final body = <String, dynamic>{
       'userId': config.userId,
@@ -239,8 +237,8 @@ class GameClient {
       'clientId': config.clientId.trim(),
       'dateTime': tokenLogin ? now - 600 : now,
       'loginDateTime': now,
-      'isContinue': tokenLogin ? false : config.isContinue,
-      'genericFlag': tokenLogin ? 0 : config.genericFlag,
+      'isContinue': false,
+      'genericFlag': 0,
       'token': config.token,
     };
     final json = await postJson(

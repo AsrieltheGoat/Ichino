@@ -3,7 +3,7 @@
 Ichino 是一个面向 Windows、macOS、Linux、Android、iOS 的 Flutter 工具，用于管理账号数据、票据、收藏品与本地资源。
 
 - 版本号：**2.0.0+20000**
-- 设计语言：**Material 3 Expressive**，可在设置中切换为 **MiuiX** 界面风格，支持浅色 / 深色主题与自定义主题色
+- 设计语言：**Google Era**，可在设置中切换为 **MiuiX** 界面风格，支持浅色 / 深色主题与自定义主题色
 - 目标平台：Windows 10+、macOS、Linux、Android、iOS（Flutter）
 
 ## 功能一览
@@ -13,7 +13,7 @@ Ichino 是一个面向 Windows、macOS、Linux、Android、iOS 的 Flutter 工�
 | 自定义窗口边框 | Windows / macOS / Linux 使用 `window_manager` 隐藏系统标题栏，右上角悬浮 Inline 胶囊控制最小化 / 最大化 / 关闭；顶部整条可拖动、双击最大化 |
 | 侧栏账号 | 登录后在左侧栏显示头像、用户名与在线状态，用户名全角 ASCII 自动转半角 |
 | 连接配置 | 在设置中维护服务器与连接参数，修改后自动保存，无需手动点击保存 |
-| 主题 | 设置中选择 Material / MiuiX 界面风格，切换跟随系统 / 浅色 / 深色与自定义主题色；Android 支持 Monet 时可跟随系统配色 |
+| 主题 | 设置中选择 Google Era / MiuiX 界面风格，切换跟随系统 / 浅色 / 深色与自定义主题色；Android 支持 Monet 时可跟随系统配色 |
 | 登录 / 退出 | 点击「登录」粘贴二维码解析内容，可选择普通模式或 Preview 只读模式；登录成功后立即同步账号数据，写入通道仍需等待 60 秒；退出前等待 2 秒；UpsertUserAll 发送成功后自动退出登录 |
 | 地区信息 | 在设置中按需获取地区与店铺信息，不会随登录自动发送 |
 | 账号快照 | 登录后立即同步乐曲、道具、收藏品、旅行伙伴、玩家头像与成绩；Get 请求不受写入冷却限制 |

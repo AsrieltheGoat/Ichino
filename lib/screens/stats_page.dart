@@ -130,17 +130,19 @@ class _StatsPageState extends State<StatsPage> {
       await showErrorSnack(context, 'mapping 尚未加载完成，可改用自定义歌曲 ID', controller);
       return;
     }
+    final aliasesBySongId = controller.songAliases;
     final picked = await showSearchPicker<SongInfo>(
       context,
       title: '选择要删除成绩的歌曲',
-      subtitle: '来自本地 mapping',
       items: mapping.songs,
       labelOf: (song) => song.name,
       subtitleOf: (song) => '#${song.id} · ${song.artist} · ${song.genre}',
-      searchTextOf: (song) =>
-          '${song.id} ${song.name} ${song.artist} ${song.genre}',
+      searchTextOf: (song) {
+        final aliases = aliasesBySongId[song.id]?.join(' ') ?? '';
+        return '${song.id} ${song.name} ${song.artist} ${song.genre} ${song.versionName} $aliases';
+      },
       badgeOf: (song) => '#${song.id}',
-      hintText: '搜索曲名、ID、艺术家…',
+      hintText: '搜索曲名、别名、ID、艺术家…',
     );
     if (picked != null && mounted) {
       setState(() {
@@ -299,7 +301,7 @@ class _StatsPageState extends State<StatsPage> {
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: allowWrite ? _applyRating : null,
-            icon: const Icon(Icons.bolt_rounded, size: 20),
+            icon: const IchinoIcon(Icons.bolt_rounded, size: 20),
             label: Text(controller.busyWrite ? '写入中…' : '应用 Rating 修改'),
           ),
           const SizedBox(height: 10),
@@ -398,7 +400,7 @@ class _StatsPageState extends State<StatsPage> {
               foregroundColor: scheme.onSecondary,
             ),
             onPressed: allowWrite ? _applyMileage : null,
-            icon: const Icon(Icons.explore_rounded, size: 20),
+            icon: const IchinoIcon(Icons.explore_rounded, size: 20),
             label: Text(controller.busyWrite ? '写入中…' : '设置舞里程'),
           ),
         ],
@@ -472,7 +474,7 @@ class _StatsPageState extends State<StatsPage> {
                           ),
                           child: Row(
                             children: <Widget>[
-                              Icon(
+                              IchinoIcon(
                                 Icons.music_note_rounded,
                                 size: 20,
                                 color: scheme.primary,
@@ -493,7 +495,7 @@ class _StatsPageState extends State<StatsPage> {
                       const SizedBox(width: 10),
                       OutlinedButton.icon(
                         onPressed: _pickDeleteSong,
-                        icon: const Icon(
+                        icon: const IchinoIcon(
                           Icons.travel_explore_rounded,
                           size: 18,
                         ),
@@ -553,7 +555,7 @@ class _StatsPageState extends State<StatsPage> {
                       children: <Widget>[
                         Row(
                           children: <Widget>[
-                            Icon(
+                            IchinoIcon(
                               hasScore
                                   ? Icons.warning_amber_rounded
                                   : Icons.inbox_rounded,
@@ -616,7 +618,7 @@ class _StatsPageState extends State<StatsPage> {
                 foregroundColor: scheme.onError,
               ),
               onPressed: allowWrite && hasScore ? _deleteScore : null,
-              icon: const Icon(Icons.delete_forever_rounded, size: 20),
+              icon: const IchinoIcon(Icons.delete_forever_rounded, size: 20),
               label: Text(controller.busyWrite ? '写入中…' : '删除成绩'),
             ),
           ),

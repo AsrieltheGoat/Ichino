@@ -3,7 +3,10 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:window_manager/window_manager.dart';
+
+import '../theme/ichino_theme.dart';
 
 /// True on desktop when running outside the Flutter test harness.
 final bool kCustomWindowFrame =
@@ -256,7 +259,16 @@ class _InlineWindowCapsule extends StatelessWidget {
   }
 }
 
-enum _CaptionGlyph { minimize, maximize, restore, close }
+enum _CaptionGlyph {
+  minimize(Symbols.remove_rounded),
+  maximize(Symbols.crop_square_rounded),
+  restore(Symbols.filter_none_rounded),
+  close(Symbols.close_rounded);
+
+  const _CaptionGlyph(this.symbol);
+
+  final IconData symbol;
+}
 
 class _CaptionButton extends StatefulWidget {
   const _CaptionButton({
@@ -316,16 +328,15 @@ class _CaptionButtonState extends State<_CaptionButton> {
             height: kWindowCapsuleHeight,
             color: fill,
             alignment: Alignment.center,
-            child: SizedBox(
-              width: 18,
-              height: 18,
-              child: CustomPaint(
-                painter: _CaptionGlyphPainter(
-                  glyph: widget.glyph,
-                  color: glyphColor,
-                ),
-              ),
-            ),
+            child: IchinoUiStyleScope.isGoogleEra(context)
+                ? Icon(widget.glyph.symbol, size: 18, color: glyphColor)
+                : CustomPaint(
+                    size: const Size.square(18),
+                    painter: _CaptionGlyphPainter(
+                      glyph: widget.glyph,
+                      color: glyphColor,
+                    ),
+                  ),
           ),
         ),
       ),

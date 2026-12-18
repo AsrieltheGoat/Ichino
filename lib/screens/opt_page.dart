@@ -4,6 +4,9 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/log_entry.dart';
+import '../models/mapping.dart';
+import '../services/opt_mapping_extractor.dart';
 import '../services/opt_service.dart';
 import '../state/app_controller.dart';
 import '../utils/format.dart';
@@ -43,11 +46,19 @@ class _OptPageState extends State<OptPage> {
     if (!mounted) return;
     if (result == null) {
       _snack(controller.logs.first.message, error: true);
-    } else {
-      _snack(
-        'OPT 已解包：${result.header.optionCode.isEmpty ? result.header.gameId : result.header.optionCode} · ${result.fileCount} 个文件',
-      );
+      return;
     }
+    await _afterUnpack(result, local: false);
+  }
+
+  Future<void> _downloadFromDelivery() async {
+    final result = await controller.downloadOptFromDelivery();
+    if (!mounted) return;
+    if (result == null) {
+      _snack(controller.logs.first.message, error: true);
+      return;
+    }
+    await _afterUnpack(result, local: false);
   }
 
   Future<void> _pickLocal() async {
@@ -66,9 +77,44 @@ class _OptPageState extends State<OptPage> {
     if (!mounted) return;
     if (result == null) {
       _snack(controller.logs.first.message, error: true);
-    } else {
-      _snack('本地 OPT 已解包：${result.fileCount} 个文件');
+      return;
     }
+    await _afterUnpack(result, local: true);
+  }
+
+  Future<void> _afterUnpack(
+    OptOperationResult result, {
+    required bool local,
+  }) async {
+    if (!mounted) return;
+    final code = result.header.optionCode.isEmpty
+        ? result.header.gameId
+        : result.header.optionCode;
+    _snack(
+      '${local ? '本地 OPT 已解包' : 'OPT 已解包'}：$code · ${result.fileCount} 个文件',
+    );
+    final A000Mapping mapping;
+    try {
+      mapping = await OptMappingExtractor.extract(Directory(result.outputPath));
+    } on Object catch (error) {
+      controller.addLog(LogLevel.warning, 'OPT mapping 读取失败', '$error');
+      return;
+    }
+    if (!mounted || mapping.isEmpty) return;
+    final summary = describeOptMapping(mapping);
+    final confirmed = await showIchinoConfirm(
+      context,
+      title: '加入 Ichino Mapping？',
+      body: '此 OPT 包含：$summary。\n加入后会与现有 Ichino Mapping 合并。',
+      confirmLabel: '加入 Ichino Mapping',
+    );
+    if (!confirmed || !mounted) return;
+    final ok = await controller.importOptMapping(mapping);
+    if (!mounted) return;
+    _snack(
+      ok ? '已加入 Ichino Mapping：$summary' : controller.logs.first.message,
+      error: !ok,
+    );
   }
 
   void _snack(String message, {bool error = false}) {
@@ -137,9 +183,14 @@ class _OptPageState extends State<OptPage> {
             decoration: const InputDecoration(
               labelText: 'OPT 下载地址',
               hintText: 'https://example.com/SDGB_A061_20261216000000_0.opt',
-              prefixIcon: Icon(Icons.link_rounded),
+              prefixIcon: IchinoIcon(Icons.link_rounded),
               helperText: '支持直链下载，文件名取自 URL',
             ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '自动获取会使用当前 PowerOn 配置请求 /net/delivery/instruction。',
+            style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 16),
           Wrap(
@@ -155,12 +206,17 @@ class _OptPageState extends State<OptPage> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.cloud_download_rounded, size: 20),
+                    : const IchinoIcon(Icons.cloud_download_rounded, size: 20),
                 label: Text(busy ? '处理中…' : '下载并自动解包'),
               ),
               OutlinedButton.icon(
+                onPressed: busy ? null : _downloadFromDelivery,
+                icon: const IchinoIcon(Icons.auto_awesome_rounded, size: 18),
+                label: const Text('从 PowerOn 自动获取'),
+              ),
+              OutlinedButton.icon(
                 onPressed: busy ? null : _pickLocal,
-                icon: const Icon(Icons.folder_open_rounded, size: 18),
+                icon: const IchinoIcon(Icons.folder_open_rounded, size: 18),
                 label: const Text('选择本地 .opt 文件'),
               ),
             ],
@@ -274,7 +330,7 @@ class _OptPageState extends State<OptPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Icon(
+                IchinoIcon(
                   Icons.drive_file_move_rounded,
                   size: 20,
                   color: scheme.secondary,
@@ -334,7 +390,7 @@ class _OptPageState extends State<OptPage> {
             IconButton(
               tooltip: '复制$copyLabel',
               onPressed: () => _copy(value, copyLabel),
-              icon: const Icon(Icons.copy_rounded, size: 19),
+              icon: const IchinoIcon(Icons.copy_rounded, size: 19),
             ),
           ],
         ),

@@ -68,7 +68,6 @@ class _TicketsPageState extends State<TicketsPage> {
     final picked = await showSearchPicker<TicketInfo>(
       context,
       title: '选择收藏品票据',
-      subtitle: '来自本地 mapping',
       items: mapping.collectionTickets,
       labelOf: (ticket) => ticket.detail,
       subtitleOf: _ticketMeta,
@@ -202,7 +201,7 @@ class _TicketsPageState extends State<TicketsPage> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(
+              IchinoIcon(
                 Icons.shield_rounded,
                 color: theme.colorScheme.secondary,
                 size: 22,
@@ -243,8 +242,6 @@ class _TicketsPageState extends State<TicketsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('普通票据', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text('仅 id 2 / 3 / 5', style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
@@ -281,7 +278,7 @@ class _TicketsPageState extends State<TicketsPage> {
               ),
               child: Row(
                 children: <Widget>[
-                  Icon(
+                  IchinoIcon(
                     Icons.looks_one_rounded,
                     size: 20,
                     color: scheme.primary,
@@ -293,7 +290,7 @@ class _TicketsPageState extends State<TicketsPage> {
             ),
             action: FilledButton.icon(
               onPressed: canIssue ? _issueStandard : null,
-              icon: const Icon(Icons.add_card_rounded, size: 18),
+              icon: const IchinoIcon(Icons.add_card_rounded, size: 18),
               label: Text(controller.busyWrite ? '写入中…' : '发送'),
             ),
           ),
@@ -324,11 +321,6 @@ class _TicketsPageState extends State<TicketsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('收藏品票据', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text(
-                      '从 mapping 选择或填写自定义 ID',
-                      style: theme.textTheme.bodySmall,
-                    ),
                   ],
                 ),
               ),
@@ -347,7 +339,7 @@ class _TicketsPageState extends State<TicketsPage> {
             child: selected == null
                 ? Row(
                     children: <Widget>[
-                      Icon(
+                      IchinoIcon(
                         Icons.touch_app_rounded,
                         color: scheme.outline,
                         size: 20,
@@ -399,7 +391,7 @@ class _TicketsPageState extends State<TicketsPage> {
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
               onPressed: _selectCollectionTicket,
-              icon: const Icon(Icons.travel_explore_rounded, size: 18),
+              icon: const IchinoIcon(Icons.travel_explore_rounded, size: 18),
               label: const Text('从 mapping 选择'),
             ),
           ),
@@ -432,7 +424,7 @@ class _TicketsPageState extends State<TicketsPage> {
                 foregroundColor: scheme.onTertiary,
               ),
               onPressed: canIssue ? _issueCollection : null,
-              icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+              icon: const IchinoIcon(Icons.card_giftcard_rounded, size: 18),
               label: Text(controller.busyWrite ? '写入中…' : '发送'),
             ),
           ),
@@ -514,10 +506,10 @@ class _TicketOption extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
+              IchinoIcon(
                 selected
                     ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
+                    : Icons.radio_button_unchecked_rounded,
                 color: selected ? scheme.primary : scheme.outline,
                 size: 22,
               ),
@@ -576,7 +568,7 @@ class _BlockingTicketCard extends StatelessWidget {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Icon(
+                    IchinoIcon(
                       Icons.warning_amber_rounded,
                       color: scheme.onErrorContainer,
                     ),
@@ -615,7 +607,7 @@ class _BlockingTicketCard extends StatelessWidget {
               foregroundColor: scheme.onError,
             ),
             onPressed: busy ? null : onDestroy,
-            icon: const Icon(Icons.delete_sweep_rounded, size: 18),
+            icon: const IchinoIcon(Icons.delete_sweep_rounded, size: 18),
             label: Text(busy ? '正在处理…' : '销毁票据'),
           ),
         ],

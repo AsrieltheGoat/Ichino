@@ -216,7 +216,7 @@ class _SongsPageState extends State<SongsPage> {
             alignment: Alignment.centerLeft,
             child: OutlinedButton.icon(
               onPressed: _customId.text.trim().isEmpty ? null : _addCustomId,
-              icon: const Icon(Icons.add_rounded, size: 18),
+              icon: const IchinoIcon(Icons.add_rounded, size: 18),
               label: const Text('加入已选'),
             ),
           ),
@@ -252,7 +252,7 @@ class _SongsPageState extends State<SongsPage> {
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: canIssue && _selected.isNotEmpty ? _unlock : null,
-              icon: const Icon(Icons.lock_open_rounded, size: 20),
+              icon: const IchinoIcon(Icons.lock_open_rounded, size: 20),
               label: Text(controller.busyWrite ? '写入中…' : '解锁所选歌曲'),
             ),
           ),
@@ -296,7 +296,7 @@ class _SongsPageState extends State<SongsPage> {
       ),
       child: Row(
         children: <Widget>[
-          Icon(icon, size: 22, color: scheme.primary),
+          IchinoIcon(icon, size: 22, color: scheme.primary),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -347,11 +347,6 @@ class _SongsPageState extends State<SongsPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text('歌曲库', style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 2),
-                    Text(
-                      'id / 曲名 / 艺术家 / 分类 / 版本 / lockType',
-                      style: theme.textTheme.bodySmall,
-                    ),
                   ],
                 ),
               ),
@@ -363,7 +358,7 @@ class _SongsPageState extends State<SongsPage> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: '搜索曲名、别名、ID、艺术家、分类、版本…',
-              prefixIcon: const Icon(Icons.search_rounded),
+              prefixIcon: const IchinoIcon(Icons.search_rounded),
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
@@ -372,7 +367,7 @@ class _SongsPageState extends State<SongsPage> {
                         _search.clear();
                         setState(() {});
                       },
-                      icon: const Icon(Icons.clear_rounded),
+                      icon: const IchinoIcon(Icons.clear_rounded),
                     ),
             ),
           ),
@@ -435,7 +430,7 @@ class _SongsPageState extends State<SongsPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Icon(
+                        IchinoIcon(
                           Icons.search_off_rounded,
                           size: 36,
                           color: scheme.outline,

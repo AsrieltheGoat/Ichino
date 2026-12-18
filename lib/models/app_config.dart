@@ -10,7 +10,6 @@ class IchinoDefaults {
   static const String httpHeaderEncryption = '1.60';
   static const String apiSuffix = 'MaimaiChn';
 
-  static const String powerOnUrl = 'https://at.sys-allnet.cn/net/initialize';
   static const String powerOnSerial = 'A63E01A000000001';
   static const String clientId = 'A63E01A000000001';
 
@@ -40,13 +39,12 @@ class AppConfig {
     this.placeId = 0,
     this.placeName = '',
     this.token = '',
-    this.isContinue = true,
-    this.genericFlag = 0,
     this.usePowerOn = false,
     this.powerOnUrl = '',
     this.powerOnGameId = 'SDGB',
     this.powerOnVersion = '1.60',
     this.powerOnSerial = '',
+    this.powerOnKeyChipId = '',
     this.powerOnFormatVersion = 3,
     this.powerOnFirmVersion = '',
     this.powerOnBootVersion = '',
@@ -76,14 +74,19 @@ class AppConfig {
   final int placeId;
   final String placeName;
   final String token;
-  final bool isContinue;
-  final int genericFlag;
+
+  /// 固定为 false，不随配置或界面更改。
+  bool get isContinue => false;
+
+  /// 固定为 0，不随配置或界面更改。
+  int get genericFlag => 0;
 
   final bool usePowerOn;
   final String powerOnUrl;
   final String powerOnGameId;
   final String powerOnVersion;
   final String powerOnSerial;
+  final String powerOnKeyChipId;
   final int powerOnFormatVersion;
   final String powerOnFirmVersion;
   final String powerOnBootVersion;
@@ -147,6 +150,12 @@ class AppConfig {
 
   factory AppConfig.fromJson(Map<String, dynamic> json) {
     const d = AppConfig();
+    final rawClientId = _asString(json['clientId'], d.clientId).trim();
+    final rawKeyChipId = _asString(
+      json['powerOnKeyChipId'],
+      d.powerOnKeyChipId,
+    ).trim();
+    final sharedClientId = rawKeyChipId.isNotEmpty ? rawKeyChipId : rawClientId;
     return AppConfig(
       serverBaseUrl: _asString(json['serverBaseUrl'], d.serverBaseUrl),
       aesKey: _asString(json['aesKey'], d.aesKey),
@@ -158,14 +167,12 @@ class AppConfig {
       ),
       userId: _asInt(json['userId'], d.userId),
       accessCode: _asString(json['accessCode'], d.accessCode),
-      clientId: _asString(json['clientId'], d.clientId),
+      clientId: sharedClientId,
       regionId: _asInt(json['regionId'], d.regionId),
       regionName: _asString(json['regionName'], d.regionName),
       placeId: _asInt(json['placeId'], d.placeId),
       placeName: _asString(json['placeName'], d.placeName),
       token: _asString(json['token'], d.token),
-      isContinue: _asBool(json['isContinue'], d.isContinue),
-      genericFlag: _asInt(json['genericFlag'], d.genericFlag),
       usePowerOn: _asBool(json['usePowerOn'], d.usePowerOn),
       powerOnUrl: _asString(json['powerOnUrl'], d.powerOnUrl),
       powerOnGameId: _asString(json['powerOnGameId'], d.powerOnGameId),
@@ -174,6 +181,7 @@ class AppConfig {
         return value == '1.60.00' ? '1.60' : value;
       }(),
       powerOnSerial: _asString(json['powerOnSerial'], d.powerOnSerial),
+      powerOnKeyChipId: sharedClientId,
       powerOnFormatVersion: _asInt(
         json['powerOnFormatVersion'],
         d.powerOnFormatVersion,
@@ -215,6 +223,18 @@ class AppConfig {
     final chimeEndpoint = _asString(json['chimeEndpoint'], '').trim();
     final aimeSalt = _asString(json['aimeSalt'], '').trim();
     final chimeSalt = _asString(json['chimeSalt'], '').trim();
+    const defaults = AppConfig();
+    final rawPowerOnVersion = _asString(
+      json['powerOnVersion'],
+      defaults.powerOnVersion,
+    );
+    final powerOnVersion = rawPowerOnVersion == '1.60.00'
+        ? '1.60'
+        : rawPowerOnVersion;
+    final rawPowerOnKeyChipId = _asString(json['powerOnKeyChipId'], '').trim();
+    final sharedClientId = rawPowerOnKeyChipId.isNotEmpty
+        ? rawPowerOnKeyChipId
+        : clientId;
     return AppConfig(
       serverBaseUrl: _asString(json['titleServerUrl'], '').trim(),
       aesKey: _asString(json['aesKey'], ''),
@@ -223,13 +243,31 @@ class AppConfig {
       httpHeaderEncryption: apiVersion.isNotEmpty
           ? apiVersion
           : headerEncryption,
-      clientId: clientId,
+      clientId: sharedClientId,
       regionId: _asInt(json['regionId'], 0),
       regionName: _asString(json['regionName'], '').trim(),
       placeId: _asInt(json['placeId'], 0),
       placeName: _asString(json['placeName'], '').trim(),
       chimeEndpoint: aimeUrl.isNotEmpty ? aimeUrl : chimeEndpoint,
       chimeSalt: aimeSalt.isNotEmpty ? aimeSalt : chimeSalt,
+      powerOnUrl: _asString(json['powerOnUrl'], defaults.powerOnUrl),
+      powerOnGameId: _asString(json['powerOnGameId'], defaults.powerOnGameId),
+      powerOnVersion: powerOnVersion,
+      powerOnSerial: _asString(json['powerOnSerial'], defaults.powerOnSerial),
+      powerOnKeyChipId: sharedClientId,
+      powerOnFormatVersion: _asInt(
+        json['powerOnFormatVersion'],
+        defaults.powerOnFormatVersion,
+      ),
+      powerOnFirmVersion: _asString(
+        json['powerOnFirmVersion'],
+        defaults.powerOnFirmVersion,
+      ),
+      powerOnBootVersion: _asString(
+        json['powerOnBootVersion'],
+        defaults.powerOnBootVersion,
+      ),
+      powerOnIp: _asString(json['powerOnIp'], defaults.powerOnIp),
     );
   }
 
@@ -269,7 +307,13 @@ class AppConfig {
       aesKey.isNotEmpty ||
       aesIv.isNotEmpty ||
       clientId.trim().isNotEmpty ||
-      chimeEndpoint.trim().isNotEmpty;
+      chimeEndpoint.trim().isNotEmpty ||
+      powerOnUrl.trim().isNotEmpty ||
+      powerOnKeyChipId.trim().isNotEmpty ||
+      powerOnSerial.trim().isNotEmpty ||
+      powerOnFirmVersion.trim().isNotEmpty ||
+      powerOnBootVersion.trim().isNotEmpty ||
+      powerOnIp.trim().isNotEmpty;
 
   Map<String, dynamic> toJson() => {
     'serverBaseUrl': serverBaseUrl,
@@ -285,13 +329,14 @@ class AppConfig {
     'placeId': placeId,
     'placeName': placeName,
     'token': token,
-    'isContinue': isContinue,
-    'genericFlag': genericFlag,
+    'isContinue': false,
+    'genericFlag': 0,
     'usePowerOn': usePowerOn,
     'powerOnUrl': powerOnUrl,
     'powerOnGameId': powerOnGameId,
     'powerOnVersion': powerOnVersion,
     'powerOnSerial': powerOnSerial,
+    'powerOnKeyChipId': powerOnKeyChipId,
     'powerOnFormatVersion': powerOnFormatVersion,
     'powerOnFirmVersion': powerOnFirmVersion,
     'powerOnBootVersion': powerOnBootVersion,
@@ -317,6 +362,15 @@ class AppConfig {
     'keychipId': clientId,
     'aimeUrl': chimeEndpoint,
     'aimeSalt': chimeSalt,
+    'powerOnUrl': powerOnUrl,
+    'powerOnGameId': powerOnGameId,
+    'powerOnVersion': powerOnVersion,
+    'powerOnSerial': powerOnSerial,
+    'powerOnKeyChipId': powerOnKeyChipId,
+    'powerOnFormatVersion': powerOnFormatVersion,
+    'powerOnFirmVersion': powerOnFirmVersion,
+    'powerOnBootVersion': powerOnBootVersion,
+    'powerOnIp': powerOnIp,
   };
 
   String toLegacyBase64() =>
@@ -336,13 +390,12 @@ class AppConfig {
     int? placeId,
     String? placeName,
     String? token,
-    bool? isContinue,
-    int? genericFlag,
     bool? usePowerOn,
     String? powerOnUrl,
     String? powerOnGameId,
     String? powerOnVersion,
     String? powerOnSerial,
+    String? powerOnKeyChipId,
     int? powerOnFormatVersion,
     String? powerOnFirmVersion,
     String? powerOnBootVersion,
@@ -353,6 +406,12 @@ class AppConfig {
     String? themeColor,
     String? uiStyle,
   }) {
+    final nextClientId =
+        powerOnKeyChipId ??
+        clientId ??
+        (this.powerOnKeyChipId.trim().isNotEmpty
+            ? this.powerOnKeyChipId
+            : this.clientId);
     return AppConfig(
       serverBaseUrl: serverBaseUrl ?? this.serverBaseUrl,
       aesKey: aesKey ?? this.aesKey,
@@ -361,19 +420,18 @@ class AppConfig {
       httpHeaderEncryption: httpHeaderEncryption ?? this.httpHeaderEncryption,
       userId: userId ?? this.userId,
       accessCode: accessCode ?? this.accessCode,
-      clientId: clientId ?? this.clientId,
+      clientId: nextClientId,
       regionId: regionId ?? this.regionId,
       regionName: regionName ?? this.regionName,
       placeId: placeId ?? this.placeId,
       placeName: placeName ?? this.placeName,
       token: token ?? this.token,
-      isContinue: isContinue ?? this.isContinue,
-      genericFlag: genericFlag ?? this.genericFlag,
       usePowerOn: usePowerOn ?? this.usePowerOn,
       powerOnUrl: powerOnUrl ?? this.powerOnUrl,
       powerOnGameId: powerOnGameId ?? this.powerOnGameId,
       powerOnVersion: powerOnVersion ?? this.powerOnVersion,
       powerOnSerial: powerOnSerial ?? this.powerOnSerial,
+      powerOnKeyChipId: nextClientId,
       powerOnFormatVersion: powerOnFormatVersion ?? this.powerOnFormatVersion,
       powerOnFirmVersion: powerOnFirmVersion ?? this.powerOnFirmVersion,
       powerOnBootVersion: powerOnBootVersion ?? this.powerOnBootVersion,

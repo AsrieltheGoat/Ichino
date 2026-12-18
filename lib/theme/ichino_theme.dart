@@ -2,6 +2,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 class IchinoPalette {
   static const Color blue = Color(0xFF1F4BFF);
@@ -12,11 +13,12 @@ class IchinoPalette {
 }
 
 enum IchinoUiStyle {
-  material,
+  googleEra,
   miuix;
 
+  // 旧配置仍以 material 保存默认风格。
   static IchinoUiStyle parse(String value) =>
-      value.trim().toLowerCase() == 'miuix' ? miuix : material;
+      value.trim().toLowerCase() == 'miuix' ? miuix : googleEra;
 }
 
 class IchinoUiStyleScope extends InheritedWidget {
@@ -30,7 +32,10 @@ class IchinoUiStyleScope extends InheritedWidget {
 
   static IchinoUiStyle of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<IchinoUiStyleScope>()?.style ??
-      IchinoUiStyle.material;
+      IchinoUiStyle.googleEra;
+
+  static bool isGoogleEra(BuildContext context) =>
+      of(context) == IchinoUiStyle.googleEra;
 
   @override
   bool updateShouldNotify(IchinoUiStyleScope oldWidget) =>
@@ -67,6 +72,7 @@ TextStyle _style(
 
 class IchinoTheme {
   static const Color defaultSeed = IchinoPalette.blue;
+  static const _eraFont = 'Google Sans Flex';
 
   static Color colorFromHex(String value) {
     var raw = value.trim();
@@ -99,19 +105,16 @@ class IchinoTheme {
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
     );
     final base = brightness == Brightness.dark ? darkScheme() : lightScheme();
-    return generated.copyWith(
-      surface: base.surface,
-      onSurface: base.onSurface,
-      onSurfaceVariant: base.onSurfaceVariant,
-      outline: base.outline,
-      outlineVariant: base.outlineVariant,
-      surfaceContainerLowest: base.surfaceContainerLowest,
-      surfaceContainerLow: base.surfaceContainerLow,
-      surfaceContainer: base.surfaceContainer,
-      surfaceContainerHigh: base.surfaceContainerHigh,
-      surfaceContainerHighest: base.surfaceContainerHighest,
-      inverseSurface: base.inverseSurface,
-      onInverseSurface: base.onInverseSurface,
+    return base.copyWith(
+      primary: generated.primary,
+      onPrimary: generated.onPrimary,
+      primaryContainer: Color.lerp(
+        base.surfaceContainerLow,
+        generated.primary,
+        brightness == Brightness.dark ? 0.22 : 0.14,
+      ),
+      onPrimaryContainer: Color.lerp(generated.primary, base.onSurface, 0.38),
+      inversePrimary: generated.inversePrimary,
       surfaceTint: generated.primary,
     );
   }
@@ -165,83 +168,112 @@ class IchinoTheme {
     if (seedColor != defaultSeed) {
       return _seededScheme(Brightness.light, seedColor);
     }
-    const base = ColorScheme.light(
-      primary: IchinoPalette.blue,
+    return const ColorScheme.light(
+      primary: Color(0xFF0B57D0),
       onPrimary: Colors.white,
-      primaryContainer: Color(0xFFDCE6FF),
-      onPrimaryContainer: Color(0xFF0B2A8A),
-      secondary: Color(0xFF2447C7),
+      primaryContainer: Color(0xFFD5E7FF),
+      onPrimaryContainer: Color(0xFF073A86),
+      secondary: Color(0xFF08754A),
       onSecondary: Colors.white,
-      secondaryContainer: Color(0xFFCFDDFF),
-      onSecondaryContainer: Color(0xFF0A1D55),
-      tertiary: Color(0xFF4F69C8),
+      secondaryContainer: Color(0xFFD2F5E3),
+      onSecondaryContainer: Color(0xFF07492E),
+      tertiary: Color(0xFF7139B8),
       onTertiary: Colors.white,
-      tertiaryContainer: Color(0xFFDFE5FF),
-      onTertiaryContainer: Color(0xFF10205C),
-      error: Color(0xFF263B86),
+      tertiaryContainer: Color(0xFFEDDEFF),
+      onTertiaryContainer: Color(0xFF48247C),
+      error: Color(0xFFB3261E),
       onError: Colors.white,
-      errorContainer: Color(0xFFDCE3FF),
-      onErrorContainer: Color(0xFF0C1B4D),
-      surface: Color(0xFFFCFDFF),
-      onSurface: Color(0xFF0B0D12),
-      surfaceContainerLowest: Color(0xFFFFFFFF),
-      surfaceContainerLow: Color(0xFFF3F6FF),
-      surfaceContainer: Color(0xFFEDF1FF),
-      surfaceContainerHigh: Color(0xFFE5EBFF),
-      surfaceContainerHighest: Color(0xFFDCE4FF),
-      onSurfaceVariant: Color(0xFF47516A),
-      outline: Color(0xFF7883A0),
-      outlineVariant: Color(0xFFC6D0EA),
-      inverseSurface: Color(0xFF1A2237),
-      onInverseSurface: Color(0xFFF0F4FF),
-      inversePrimary: Color(0xFFA8C0FF),
-      surfaceTint: Color(0xFF1F4BFF),
+      errorContainer: Color(0xFFFFE1DE),
+      onErrorContainer: Color(0xFF821611),
+      surface: Color(0xFFF1F4F8),
+      onSurface: Color(0xFF1B1C1F),
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerLow: Colors.white,
+      surfaceContainer: Color(0xFFF6F8FA),
+      surfaceContainerHigh: Color(0xFFEBEFF3),
+      surfaceContainerHighest: Color(0xFFE1E5EA),
+      onSurfaceVariant: Color(0xFF51555D),
+      outline: Color(0xFF737780),
+      outlineVariant: Color(0xFFD6DADF),
+      inverseSurface: Color(0xFF2C2D31),
+      onInverseSurface: Color(0xFFF3F4F7),
+      inversePrimary: Color(0xFFA8C7FA),
+      surfaceTint: Color(0xFF0B57D0),
     );
-    return base;
   }
 
   static ColorScheme darkScheme({Color seedColor = defaultSeed}) {
     if (seedColor != defaultSeed) {
       return _seededScheme(Brightness.dark, seedColor);
     }
-    const base = ColorScheme.dark(
-      primary: Color(0xFFAEC6FF),
-      onPrimary: Color(0xFF002E8A),
-      primaryContainer: Color(0xFF2347A8),
-      onPrimaryContainer: Color(0xFFDCE6FF),
-      secondary: Color(0xFFB7C9FF),
-      onSecondary: Color(0xFF12316D),
-      secondaryContainer: Color(0xFF243E75),
-      onSecondaryContainer: Color(0xFFD9E4FF),
-      tertiary: Color(0xFFC1D0FF),
-      onTertiary: Color(0xFF23305B),
-      tertiaryContainer: Color(0xFF374B7A),
-      onTertiaryContainer: Color(0xFFDAE5FF),
-      error: Color(0xFFB4C8FF),
-      onError: Color(0xFF0C235E),
-      errorContainer: Color(0xFF28407F),
-      onErrorContainer: Color(0xFFDCE4FF),
-      surface: Color(0xFF070A0F),
-      onSurface: Color(0xFFE8ECF5),
-      surfaceContainerLowest: Color(0xFF05070B),
-      surfaceContainerLow: Color(0xFF0B101A),
-      surfaceContainer: Color(0xFF101725),
-      surfaceContainerHigh: Color(0xFF171F30),
-      surfaceContainerHighest: Color(0xFF1E2A3E),
-      onSurfaceVariant: Color(0xFFB9C4DB),
-      outline: Color(0xFF8C99B5),
-      outlineVariant: Color(0xFF3A4760),
-      inverseSurface: Color(0xFFE8ECF5),
-      onInverseSurface: Color(0xFF151B28),
-      inversePrimary: Color(0xFF315EF5),
-      surfaceTint: Color(0xFFAEC6FF),
+    return const ColorScheme.dark(
+      primary: Color(0xFFA8C7FA),
+      onPrimary: Color(0xFF062E68),
+      primaryContainer: Color(0xFF203F72),
+      onPrimaryContainer: Color(0xFFD6E5FF),
+      secondary: Color(0xFF79E4AE),
+      onSecondary: Color(0xFF003823),
+      secondaryContainer: Color(0xFF134C36),
+      onSecondaryContainer: Color(0xFFB7F8D7),
+      tertiary: Color(0xFFD4B7FF),
+      onTertiary: Color(0xFF351065),
+      tertiaryContainer: Color(0xFF4D3178),
+      onTertiaryContainer: Color(0xFFEFDEFF),
+      error: Color(0xFFFFB4AB),
+      onError: Color(0xFF601410),
+      errorContainer: Color(0xFF662521),
+      onErrorContainer: Color(0xFFFFDAD5),
+      surface: Color(0xFF0E0F11),
+      onSurface: Color(0xFFF0F1F4),
+      surfaceContainerLowest: Color(0xFF141517),
+      surfaceContainerLow: Color(0xFF1B1C1F),
+      surfaceContainer: Color(0xFF232427),
+      surfaceContainerHigh: Color(0xFF2C2D31),
+      surfaceContainerHighest: Color(0xFF36383D),
+      onSurfaceVariant: Color(0xFFBDC1C8),
+      outline: Color(0xFF92959D),
+      outlineVariant: Color(0xFF45474D),
+      inverseSurface: Color(0xFFE4E6EB),
+      onInverseSurface: Color(0xFF25262A),
+      inversePrimary: Color(0xFF0B57D0),
+      surfaceTint: Color(0xFFA8C7FA),
     );
-    return base;
   }
 
-  static TextTheme textTheme(ColorScheme scheme) {
+  static TextTheme textTheme(
+    ColorScheme scheme, {
+    IchinoUiStyle uiStyle = IchinoUiStyle.googleEra,
+  }) {
     final onSurface = scheme.onSurface;
     final onVariant = scheme.onSurfaceVariant;
+    if (uiStyle == IchinoUiStyle.googleEra) {
+      final text =
+          TextTheme(
+            displayLarge: _style(60, FontWeight.w500, 1.08, spacing: -1.4),
+            displayMedium: _style(48, FontWeight.w500, 1.1, spacing: -1.2),
+            displaySmall: _style(38, FontWeight.w500, 1.15, spacing: -0.8),
+            headlineLarge: _style(34, FontWeight.w500, 1.2, spacing: -0.6),
+            headlineMedium: _style(28, FontWeight.w500, 1.24, spacing: -0.4),
+            headlineSmall: _style(24, FontWeight.w500, 1.25),
+            titleLarge: _style(20, FontWeight.w500, 1.3),
+            titleMedium: _style(16, FontWeight.w500, 1.4),
+            titleSmall: _style(14, FontWeight.w500, 1.4),
+            bodyLarge: _style(16, FontWeight.w400, 1.5),
+            bodyMedium: _style(14, FontWeight.w400, 1.5),
+            bodySmall: _style(12, FontWeight.w400, 1.5),
+            labelLarge: _style(14, FontWeight.w500, 1.35),
+            labelMedium: _style(13, FontWeight.w500, 1.3),
+            labelSmall: _style(11, FontWeight.w500, 1.3),
+          ).apply(
+            fontFamily: _eraFont,
+            displayColor: onSurface,
+            bodyColor: onSurface,
+          );
+      return text.copyWith(
+        bodySmall: text.bodySmall?.copyWith(color: onVariant),
+        labelSmall: text.labelSmall?.copyWith(color: onVariant),
+      );
+    }
     return TextTheme(
       displayLarge: _style(
         64,
@@ -324,7 +356,7 @@ class IchinoTheme {
   static ThemeData build({
     required Brightness brightness,
     Color seedColor = defaultSeed,
-    IchinoUiStyle uiStyle = IchinoUiStyle.material,
+    IchinoUiStyle uiStyle = IchinoUiStyle.googleEra,
   }) {
     final useMiuix = uiStyle == IchinoUiStyle.miuix;
     final scheme = useMiuix
@@ -332,9 +364,9 @@ class IchinoTheme {
         : brightness == Brightness.dark
         ? darkScheme(seedColor: seedColor)
         : lightScheme(seedColor: seedColor);
-    final text = textTheme(scheme);
+    final text = textTheme(scheme, uiStyle: uiStyle);
     final isDark = brightness == Brightness.dark;
-    final inputRadius = useMiuix ? 16.0 : 18.0;
+    final inputRadius = useMiuix ? 16.0 : 22.0;
     final OutlinedBorder buttonShape = useMiuix
         ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))
         : const StadiumBorder();
@@ -343,8 +375,16 @@ class IchinoTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
-      fontFamily: 'Outfit',
+      fontFamily: useMiuix ? 'Outfit' : _eraFont,
       textTheme: text,
+      actionIconTheme: useMiuix
+          ? null
+          : ActionIconThemeData(
+              drawerButtonIconBuilder: (_) => const Icon(Symbols.menu_rounded),
+              backButtonIconBuilder: (_) =>
+                  const Icon(Symbols.arrow_back_rounded),
+              closeButtonIconBuilder: (_) => const Icon(Symbols.close_rounded),
+            ),
       visualDensity: VisualDensity.standard,
       splashFactory: useMiuix
           ? NoSplash.splashFactory
@@ -357,31 +397,34 @@ class IchinoTheme {
         color: useMiuix ? scheme.surfaceContainer : scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(useMiuix ? 24 : 28),
+          borderRadius: BorderRadius.circular(useMiuix ? 24 : 26),
         ),
         clipBehavior: Clip.antiAlias,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: useMiuix
-            ? scheme.surfaceContainer
-            : scheme.surfaceContainerLowest,
+        fillColor: scheme.surfaceContainer,
         contentPadding: EdgeInsets.symmetric(
           horizontal: useMiuix ? 16 : 18,
           vertical: useMiuix ? 14 : 16,
         ),
-        hintStyle: text.bodyMedium?.copyWith(color: scheme.outline),
+        hintStyle: text.bodyMedium?.copyWith(
+          color: useMiuix ? scheme.outline : scheme.onSurfaceVariant,
+        ),
         labelStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-        floatingLabelStyle: text.labelMedium?.copyWith(color: scheme.primary),
+        floatingLabelStyle: text.labelMedium?.copyWith(
+          color: scheme.primary,
+          fontSize: useMiuix ? null : 16,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(inputRadius),
           borderSide: BorderSide(color: scheme.outlineVariant),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(inputRadius),
-          borderSide: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.7),
-          ),
+          borderSide: useMiuix
+              ? BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.7))
+              : BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(inputRadius),
@@ -398,26 +441,30 @@ class IchinoTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: Size(0, useMiuix ? 46 : 52),
+          minimumSize: Size(0, useMiuix ? 46 : 48),
           padding: EdgeInsets.symmetric(
-            horizontal: useMiuix ? 20 : 26,
-            vertical: useMiuix ? 12 : 14,
+            horizontal: useMiuix ? 20 : 24,
+            vertical: 12,
           ),
           shape: buttonShape,
-          textStyle: _style(15, FontWeight.w800, 1.1, spacing: 0.1),
+          textStyle: useMiuix
+              ? _style(15, FontWeight.w800, 1.1, spacing: 0.1)
+              : text.labelLarge?.copyWith(fontSize: 15),
           elevation: 0,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: Size(0, useMiuix ? 46 : 52),
+          minimumSize: Size(0, useMiuix ? 46 : 48),
           padding: EdgeInsets.symmetric(
             horizontal: useMiuix ? 20 : 22,
-            vertical: useMiuix ? 12 : 13,
+            vertical: 12,
           ),
           shape: buttonShape,
           side: BorderSide(color: scheme.outlineVariant),
-          textStyle: _style(15, FontWeight.w700, 1.1),
+          textStyle: useMiuix
+              ? _style(15, FontWeight.w700, 1.1)
+              : text.labelLarge,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -427,7 +474,9 @@ class IchinoTheme {
           shape: useMiuix
               ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
               : const StadiumBorder(),
-          textStyle: _style(14, FontWeight.w700, 1.2),
+          textStyle: useMiuix
+              ? _style(14, FontWeight.w700, 1.2)
+              : text.labelLarge,
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
@@ -439,7 +488,9 @@ class IchinoTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: scheme.surfaceContainerHigh,
+        backgroundColor: useMiuix
+            ? scheme.surfaceContainerHigh
+            : scheme.surfaceContainer,
         selectedColor: scheme.primaryContainer,
         disabledColor: scheme.surfaceContainerHigh.withValues(alpha: 0.5),
         side: BorderSide.none,
@@ -450,7 +501,10 @@ class IchinoTheme {
         secondaryLabelStyle: text.labelMedium?.copyWith(
           color: scheme.onPrimaryContainer,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: EdgeInsets.symmetric(
+          horizontal: 8,
+          vertical: useMiuix ? 6 : 8,
+        ),
         showCheckmark: false,
       ),
       navigationRailTheme: NavigationRailThemeData(
@@ -479,13 +533,16 @@ class IchinoTheme {
         backgroundColor: scheme.surfaceContainerLow,
         indicatorColor: scheme.primaryContainer,
         elevation: 0,
-        height: 72,
+        height: useMiuix ? 72 : 68,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return text.labelMedium?.copyWith(
+          final label = useMiuix ? text.labelMedium : text.labelSmall;
+          return label?.copyWith(
             color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
-            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            fontWeight: selected
+                ? (useMiuix ? FontWeight.w800 : FontWeight.w600)
+                : (useMiuix ? FontWeight.w600 : FontWeight.w400),
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
@@ -543,7 +600,7 @@ class IchinoTheme {
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: scheme.primary,
         linearTrackColor: scheme.surfaceContainerHighest,
-        linearMinHeight: 8,
+        linearMinHeight: useMiuix ? 8 : 6,
         borderRadius: BorderRadius.circular(8),
       ),
       tooltipTheme: TooltipThemeData(
@@ -560,22 +617,33 @@ class IchinoTheme {
         thickness: WidgetStateProperty.all(6),
       ),
       extensions: <ThemeExtension<dynamic>>[
-        IchinoExtra(
-          hero: isDark ? const Color(0xFF04060A) : IchinoPalette.ink,
-          heroAccent: Color.lerp(
-            seedColor,
-            Colors.white,
-            isDark ? 0.55 : 0.35,
-          )!,
-          heroMint: Color.lerp(seedColor, Colors.white, isDark ? 0.7 : 0.55)!,
-          heroLemon: Color.lerp(seedColor, Colors.white, 0.8)!,
-          heroText: const Color(0xFFF5F8FF),
-        ),
+        if (useMiuix)
+          IchinoExtra(
+            hero: isDark ? const Color(0xFF04060A) : IchinoPalette.ink,
+            heroAccent: Color.lerp(
+              seedColor,
+              Colors.white,
+              isDark ? 0.55 : 0.35,
+            )!,
+            heroMint: Color.lerp(seedColor, Colors.white, isDark ? 0.7 : 0.55)!,
+            heroLemon: Color.lerp(seedColor, Colors.white, 0.8)!,
+            heroText: const Color(0xFFF5F8FF),
+          )
+        else
+          IchinoExtra(
+            hero: scheme.surfaceContainerLow,
+            heroAccent: scheme.primary,
+            heroMint: scheme.secondary,
+            heroLemon: isDark
+                ? const Color(0xFFFFD477)
+                : const Color(0xFF805000),
+            heroText: scheme.onSurface,
+          ),
       ],
     );
   }
 
-  /// 与 Material 主题使用同一主题色与当前明暗，供 MiuiX 组件读取。
+  /// 与 Google Era 主题使用同一主题色与当前明暗，供 MiuiX 组件读取。
   static MiuixThemeData miuix({
     required Brightness brightness,
     Color seedColor = defaultSeed,

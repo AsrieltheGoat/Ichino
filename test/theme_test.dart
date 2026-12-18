@@ -16,7 +16,7 @@ double _contrastRatio(Color a, Color b) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('custom seed color drives both Material and MiuiX themes', () {
+  test('custom seed color drives both Google Era and MiuiX themes', () {
     const seed = Color(0xFF7C4DFF);
     final light = IchinoTheme.build(
       brightness: Brightness.light,
@@ -58,7 +58,7 @@ void main() {
       seedColor: seed,
       uiStyle: IchinoUiStyle.miuix,
     );
-    final materialTheme = IchinoTheme.build(
+    final eraTheme = IchinoTheme.build(
       brightness: Brightness.light,
       seedColor: seed,
     );
@@ -69,16 +69,13 @@ void main() {
     );
     expect(miuixTheme.colorScheme.primary, expected.primary);
     expect(miuixTheme.colorScheme.secondary, expected.primary);
-    expect(
-      miuixTheme.colorScheme.primary,
-      isNot(materialTheme.colorScheme.primary),
-    );
+    expect(miuixTheme.colorScheme.primary, isNot(eraTheme.colorScheme.primary));
     expect(
       miuixTheme.filledButtonTheme.style?.shape?.resolve(<WidgetState>{}),
       isA<RoundedRectangleBorder>(),
     );
     expect(
-      materialTheme.filledButtonTheme.style?.shape?.resolve(<WidgetState>{}),
+      eraTheme.filledButtonTheme.style?.shape?.resolve(<WidgetState>{}),
       isA<StadiumBorder>(),
     );
   });

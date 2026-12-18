@@ -181,7 +181,7 @@ class _RoundButton extends StatelessWidget {
         child: SizedBox(
           width: 42,
           height: 42,
-          child: Icon(icon, size: 20, color: foreground),
+          child: IchinoIcon(icon, size: 20, color: foreground),
         ),
       ),
     );

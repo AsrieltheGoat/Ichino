@@ -6,7 +6,6 @@ import 'models/app_config.dart';
 import 'screens/home_shell.dart';
 import 'state/app_controller.dart';
 import 'theme/ichino_theme.dart';
-import 'widgets/ichino_widgets.dart';
 import 'widgets/window_frame.dart';
 
 Future<void> main() async {
@@ -186,8 +185,6 @@ class _BootstrapScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const IchinoLogo(size: 64),
-            const SizedBox(height: 20),
             Text('Ichino 2.0.0', style: theme.textTheme.headlineMedium),
             const SizedBox(height: 10),
             SizedBox(

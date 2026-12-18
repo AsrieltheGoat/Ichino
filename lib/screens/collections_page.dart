@@ -73,7 +73,6 @@ class _CollectionsPageState extends State<CollectionsPage> {
     final picked = await showSearchPicker<CollectionItem>(
       context,
       title: '选择${_kindLabel(_kind)}',
-      subtitle: '来自本地 mapping · 共 ${items.length} 项',
       items: items,
       labelOf: (item) => item.name,
       subtitleOf: (item) =>
@@ -211,7 +210,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
             child: selected == null
                 ? Row(
                     children: <Widget>[
-                      Icon(
+                      IchinoIcon(
                         Icons.touch_app_rounded,
                         color: scheme.outline,
                         size: 20,
@@ -268,7 +267,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
             children: <Widget>[
               OutlinedButton.icon(
                 onPressed: _pickItem,
-                icon: const Icon(Icons.travel_explore_rounded, size: 18),
+                icon: const IchinoIcon(Icons.travel_explore_rounded, size: 18),
                 label: Text('从 mapping 选择${_kindLabel(_kind)}'),
               ),
               if (_selected != null || _customId.text.isNotEmpty)
@@ -277,7 +276,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
                     _selected = null;
                     _customId.clear();
                   }),
-                  icon: const Icon(Icons.clear_rounded, size: 18),
+                  icon: const IchinoIcon(Icons.clear_rounded, size: 18),
                   label: const Text('清空选择'),
                 ),
             ],
@@ -306,7 +305,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
             first: QuantityStepper(controller: _quantity, label: '发放数量'),
             action: FilledButton.icon(
               onPressed: canIssue ? _send : null,
-              icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+              icon: const IchinoIcon(Icons.auto_awesome_rounded, size: 18),
               label: Text(controller.busyWrite ? '写入中…' : '发送'),
             ),
           ),
@@ -329,7 +328,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  Icon(
+                  IchinoIcon(
                     Icons.inventory_2_rounded,
                     size: 20,
                     color: scheme.secondary,

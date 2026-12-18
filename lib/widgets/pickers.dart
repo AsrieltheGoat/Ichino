@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../models/log_entry.dart';
 import '../state/app_controller.dart';
 import '../utils/format.dart';
+import 'ichino_icon.dart';
 
 Future<T?> showSearchPicker<T>(
   BuildContext context, {
@@ -67,7 +68,7 @@ Future<T?> showSearchPicker<T>(
                         IconButton(
                           tooltip: '关闭',
                           onPressed: () => Navigator.of(sheetContext).pop(),
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const IchinoIcon(Icons.close_rounded),
                         ),
                       ],
                     ),
@@ -78,7 +79,7 @@ Future<T?> showSearchPicker<T>(
                       onChanged: (_) => setSheetState(() {}),
                       decoration: InputDecoration(
                         hintText: hintText,
-                        prefixIcon: const Icon(Icons.search_rounded),
+                        prefixIcon: const IchinoIcon(Icons.search_rounded),
                         suffixIcon: searchController.text.isEmpty
                             ? null
                             : IconButton(
@@ -87,7 +88,7 @@ Future<T?> showSearchPicker<T>(
                                   searchController.clear();
                                   setSheetState(() {});
                                 },
-                                icon: const Icon(Icons.clear_rounded),
+                                icon: const IchinoIcon(Icons.clear_rounded),
                               ),
                       ),
                     ),
@@ -103,7 +104,7 @@ Future<T?> showSearchPicker<T>(
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: <Widget>[
-                                  Icon(
+                                  IchinoIcon(
                                     Icons.travel_explore_rounded,
                                     size: 42,
                                     color: scheme.outline,
@@ -192,7 +193,7 @@ Future<T?> showSearchPicker<T>(
                                               ],
                                             ),
                                           ),
-                                          Icon(
+                                          IchinoIcon(
                                             Icons.add_circle_outline_rounded,
                                             color: scheme.primary,
                                             size: 22,
@@ -268,17 +269,17 @@ Future<void> showLogSheet(BuildContext context, AppController controller) {
                                   const SnackBar(content: Text('日志已复制')),
                                 );
                               },
-                        icon: const Icon(Icons.copy_rounded),
+                        icon: const IchinoIcon(Icons.copy_rounded),
                       ),
                       IconButton(
                         tooltip: '清空日志',
                         onPressed: logs.isEmpty ? null : controller.clearLogs,
-                        icon: const Icon(Icons.delete_sweep_outlined),
+                        icon: const IchinoIcon(Icons.delete_sweep_outlined),
                       ),
                       IconButton(
                         tooltip: '关闭',
                         onPressed: () => Navigator.of(sheetContext).pop(),
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const IchinoIcon(Icons.close_rounded),
                       ),
                     ],
                   ),
@@ -311,7 +312,7 @@ Future<void> showLogSheet(BuildContext context, AppController controller) {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
-                                    Icon(
+                                    IchinoIcon(
                                       style.icon,
                                       color: style.color,
                                       size: 20,

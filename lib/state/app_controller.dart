@@ -17,6 +17,8 @@ import '../services/chime_client.dart';
 import '../services/game_client.dart';
 import '../services/mai_repository.dart';
 import '../services/mapping_repository.dart';
+import '../services/opt_delivery_client.dart';
+import '../services/opt_mapping_extractor.dart';
 import '../services/opt_service.dart';
 import '../services/opt_unpacker.dart';
 import '../services/poweron_client.dart';
@@ -59,6 +61,7 @@ class AppController extends ChangeNotifier {
     MaiRepository? repository,
     MappingRepository? mappingRepository,
     OptService? optService,
+    OptDeliveryClient? optDeliveryClient,
     SongAliasService? songAliasService,
     A000Mapping? mappingOverride,
   }) : _mapping = mappingOverride {
@@ -68,6 +71,7 @@ class AppController extends ChangeNotifier {
     this.chimeClient = chimeClient ?? ChimeClient();
     this.mappingRepository = mappingRepository ?? MappingRepository();
     this.optService = optService ?? OptService();
+    this.optDeliveryClient = optDeliveryClient ?? OptDeliveryClient();
     this.songAliasService = songAliasService ?? SongAliasService();
     this.repository = repository ?? MaiRepository(this.gameClient);
   }
@@ -83,6 +87,7 @@ class AppController extends ChangeNotifier {
   late final MaiRepository repository;
   late final MappingRepository mappingRepository;
   late final OptService optService;
+  late final OptDeliveryClient optDeliveryClient;
   late final SongAliasService songAliasService;
 
   AppConfig _config = const AppConfig();
@@ -218,7 +223,7 @@ class AppController extends ChangeNotifier {
     }
     if (_mapping == null) {
       try {
-        _mapping = await mappingRepository.loadBundled();
+        _mapping = await mappingRepository.loadActive();
       } on Object catch (error) {
         addLog(LogLevel.error, 'mapping 读取失败', '$error');
       }
@@ -469,8 +474,8 @@ class AppController extends ChangeNotifier {
   }
 
   AppConfig _configWithPowerOn(AppConfig base, PowerOnResult result) {
+    // 不使用 PowerOn 返回的服务器端点，只更新其他配置。
     return base.copyWith(
-      serverBaseUrl: result.uri,
       regionId: result.regionId,
       regionName: result.regionName.isEmpty
           ? base.regionName
@@ -794,19 +799,13 @@ class AppController extends ChangeNotifier {
       );
       _busyLabel = '正在退出…';
       notifyListeners();
-      final result = await gameClient.logout(_config, active);
-      _config = _config.copyWith(token: result.token);
-      await _persistConfig();
+      await gameClient.logout(_config, active);
       _session = null;
       _preview = null;
       _snapshot = null;
       gameClient.jar.clear();
       await _persistSession();
-      addLog(
-        LogLevel.success,
-        '退出成功',
-        '会话已结束 · token=${result.token.isEmpty ? '(空)' : result.token}',
-      );
+      addLog(LogLevel.success, '退出成功', '会话已结束');
       return true;
     } on ApiException catch (error) {
       addLog(LogLevel.error, '退出失败', '${error.message} · 当前会话已保留，可再次点击退出重试');
@@ -833,8 +832,6 @@ class AppController extends ChangeNotifier {
     try {
       final result = await gameClient.logout(_config, active);
       ok = result.returnCode == 1;
-      _config = _config.copyWith(token: result.token);
-      await _persistConfig();
       if (ok) {
         addLog(LogLevel.success, '已自动退出登录', label);
       } else {
@@ -864,37 +861,50 @@ class AppController extends ChangeNotifier {
     return ok;
   }
 
-  Future<bool> powerOnFetch() async {
-    if (_busyPowerOn || _busyLogin || _busyLogout) return false;
+  /// 获取 PowerOn 返回的数据，不自动写入配置；由界面确认后再调用
+  /// [applyPowerOnResult]。
+  Future<PowerOnResult?> powerOnFetch() async {
+    if (_busyPowerOn || _busyLogin || _busyLogout) return null;
     if (!AppConfig.isValidHttpUrl(_config.powerOnUrl)) {
       addLog(LogLevel.error, 'PowerOn 配置无效', 'PowerOn 端点需为有效的 http/https 地址');
       notifyListeners();
-      return false;
+      return null;
     }
     _busyPowerOn = true;
-    _busyLabel = 'PowerOn 获取地区与服务器地址…';
+    _busyLabel = 'PowerOn 获取地区与店铺信息…';
     notifyListeners();
     try {
       final result = await powerOnClient.send(_config);
-      final next = _configWithPowerOn(_config, result);
-      await updateConfig(next);
       addLog(
         LogLevel.success,
-        'PowerOn 成功',
-        '地址=${result.uri} · 地区id=${result.regionId} · 地区名=${result.regionName} · 地区信息=${result.regionInfo} · clientId=${next.clientId} · 店铺=${result.placeName}',
+        'PowerOn 返回数据',
+        '等待确认是否应用 · 地区id=${result.regionId} · 地区名=${result.regionName} · 地区信息=${result.regionInfo} · clientId=${result.clientId} · 店铺=${result.placeName}',
       );
-      return true;
+      return result;
     } on PowerOnException catch (error) {
       addLog(LogLevel.error, 'PowerOn 失败', error.message);
-      return false;
+      return null;
     } on Object catch (error) {
       addLog(LogLevel.error, 'PowerOn 异常', '$error');
-      return false;
+      return null;
     } finally {
       _busyPowerOn = false;
       _busyLabel = null;
       notifyListeners();
     }
+  }
+
+  /// 用户确认后，把 PowerOn 返回数据写入当前配置。
+  Future<bool> applyPowerOnResult(PowerOnResult result) async {
+    if (_busyPowerOn || _busyLogin || _busyLogout) return false;
+    final next = _configWithPowerOn(_config, result);
+    await updateConfig(next);
+    addLog(
+      LogLevel.success,
+      'PowerOn 配置已应用',
+      '地区id=${result.regionId} · 地区名=${result.regionName} · 店铺=${result.placeName} · 服务器地址保持不变',
+    );
+    return true;
   }
 
   Future<bool> refreshSnapshot() async {
@@ -1472,6 +1482,44 @@ class AppController extends ChangeNotifier {
     );
   }
 
+  /// 按 amdaemon 的 DLI 流程自动获取 OPT 下载地址并解包。
+  Future<OptOperationResult?> downloadOptFromDelivery() {
+    return _runOpt(() async {
+      final urls = await optDeliveryClient.fetchOptionUrls(
+        _config,
+        onProgress: _onOptProgress,
+      );
+      if (urls.isEmpty) {
+        throw const OptDeliveryException('没有找到 OPT 下载地址');
+      }
+      _onOptProgress('下载 OPT', 0, null);
+      return optService.downloadAndUnpack(
+        urls.first.toString(),
+        onProgress: _onOptProgress,
+      );
+    });
+  }
+
+  /// 将 OPT 解包得到的 mapping 合并并持久化到 Ichino Mapping。
+  Future<bool> importOptMapping(A000Mapping mapping) async {
+    if (mapping.isEmpty) return false;
+    try {
+      await mappingRepository.importMapping(mapping);
+      _mapping = await mappingRepository.loadActive();
+      addLog(
+        LogLevel.success,
+        'Ichino Mapping 已更新',
+        describeOptMapping(mapping),
+      );
+      notifyListeners();
+      return true;
+    } on Object catch (error) {
+      addLog(LogLevel.error, 'Ichino Mapping 更新失败', '$error');
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<OptOperationResult?> _runOpt(
     Future<OptOperationResult> Function() action,
   ) async {
@@ -1491,6 +1539,9 @@ class AppController extends ChangeNotifier {
         'code=${result.header.optionCode} · ${result.fileCount} 个文件 · ${result.totalBytes} 字节 → ${result.outputPath}',
       );
       return result;
+    } on OptDeliveryException catch (error) {
+      addLog(LogLevel.error, 'OPT 下载失败', error.message);
+      return null;
     } on OptFormatException catch (error) {
       addLog(LogLevel.error, 'OPT 处理失败', error.message);
       return null;

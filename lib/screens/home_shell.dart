@@ -4,6 +4,7 @@ import 'package:flutter_miuix/miuix.dart';
 import '../navigation.dart';
 import '../state/app_controller.dart';
 import '../theme/ichino_theme.dart';
+import '../widgets/google_era.dart';
 import 'about_page.dart';
 import 'collections_page.dart';
 import 'dashboard_page.dart';
@@ -213,14 +214,25 @@ class _HomeShellState extends State<HomeShell> {
         elevation: 0,
         scrolledUnderElevation: 0,
         titleSpacing: 14,
-        title: Row(
-          children: <Widget>[
-            const IchinoLogo(size: 34),
-            const SizedBox(width: 10),
-            Text('Ichino', style: theme.textTheme.titleLarge),
-            const SizedBox(width: 6),
-            Text('2.0.0', style: theme.textTheme.labelSmall),
-          ],
+        title: AnimatedBuilder(
+          animation: controller,
+          builder: (context, title) {
+            if (!useMiuix &&
+                controller.isBusy &&
+                controller.busyLabel != null) {
+              return _BusyPill(label: controller.busyLabel!);
+            }
+            return title!;
+          },
+          child: Row(
+            children: <Widget>[
+              const IchinoLogo(size: 34),
+              const SizedBox(width: 10),
+              Text('Ichino', style: theme.textTheme.titleLarge),
+              const SizedBox(width: 6),
+              Text('2.0.0', style: theme.textTheme.labelSmall),
+            ],
+          ),
         ),
         actions: <Widget>[
           AnimatedBuilder(
@@ -231,7 +243,7 @@ class _HomeShellState extends State<HomeShell> {
               icon: Badge(
                 isLabelVisible: controller.logs.isNotEmpty,
                 smallSize: 8,
-                child: const Icon(Icons.receipt_long_rounded),
+                child: const IchinoIcon(Icons.receipt_long_rounded),
               ),
             ),
           ),
@@ -250,19 +262,20 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ),
           ),
-          Positioned(
-            top: 8,
-            right: 16,
-            child: AnimatedBuilder(
-              animation: controller,
-              builder: (context, _) {
-                if (!controller.isBusy || controller.busyLabel == null) {
-                  return const SizedBox.shrink();
-                }
-                return _BusyPill(label: controller.busyLabel!);
-              },
+          if (useMiuix)
+            Positioned(
+              top: 8,
+              right: 16,
+              child: AnimatedBuilder(
+                animation: controller,
+                builder: (context, _) {
+                  if (!controller.isBusy || controller.busyLabel == null) {
+                    return const SizedBox.shrink();
+                  }
+                  return _BusyPill(label: controller.busyLabel!);
+                },
+              ),
             ),
-          ),
         ],
       ),
       bottomNavigationBar: useMiuix
@@ -287,8 +300,8 @@ class _HomeShellState extends State<HomeShell> {
               destinations: <NavigationDestination>[
                 for (final item in destinations)
                   NavigationDestination(
-                    icon: Icon(item.icon),
-                    selectedIcon: Icon(item.selectedIcon),
+                    icon: IchinoIcon(item.icon),
+                    selectedIcon: IchinoIcon(item.selectedIcon, filled: true),
                     label: item.label,
                   ),
               ],
@@ -299,23 +312,26 @@ class _HomeShellState extends State<HomeShell> {
   Widget _buildSidebar(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final era = IchinoUiStyleScope.isGoogleEra(context);
     return Container(
-      width: 252,
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow.withValues(alpha: 0.86),
-        border: Border(
-          right: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: 0.45),
-          ),
-        ),
-      ),
+      width: era ? 232 : 252,
+      decoration: era
+          ? null
+          : BoxDecoration(
+              color: scheme.surfaceContainerLow.withValues(alpha: 0.86),
+              border: Border(
+                right: BorderSide(
+                  color: scheme.outlineVariant.withValues(alpha: 0.45),
+                ),
+              ),
+            ),
       child: Column(
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 22, 16, 18),
             child: Row(
               children: <Widget>[
-                const IchinoLogo(size: 44),
+                IchinoLogo(size: era ? 38 : 44),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -326,12 +342,17 @@ class _HomeShellState extends State<HomeShell> {
                           Flexible(
                             child: Text(
                               'Ichino',
-                              style: theme.textTheme.titleLarge,
+                              style: era
+                                  ? theme.textTheme.headlineSmall
+                                  : theme.textTheme.titleLarge,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           const SizedBox(width: 6),
-                          textVersion(theme),
+                          if (era)
+                            Text('2.0.0', style: theme.textTheme.labelSmall)
+                          else
+                            textVersion(theme),
                         ],
                       ),
                     ],
@@ -344,7 +365,13 @@ class _HomeShellState extends State<HomeShell> {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               children: <Widget>[
-                for (var index = 0; index < IchinoNav.labels.length; index++)
+                for (
+                  var index = 0;
+                  index < IchinoNav.labels.length;
+                  index++
+                ) ...[
+                  if (era && index == IchinoNav.settings)
+                    const Divider(height: 28, indent: 16, endIndent: 16),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: _NavButton(
@@ -358,6 +385,7 @@ class _HomeShellState extends State<HomeShell> {
                           : null,
                     ),
                   ),
+                ],
               ],
             ),
           ),
@@ -410,8 +438,6 @@ class _HomeShellState extends State<HomeShell> {
               padding: const EdgeInsets.fromLTRB(20, 16, 8, 12),
               child: Row(
                 children: <Widget>[
-                  const IchinoLogo(size: 40),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -423,7 +449,7 @@ class _HomeShellState extends State<HomeShell> {
                   IconButton(
                     tooltip: '关闭菜单',
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const IchinoIcon(Icons.close_rounded),
                   ),
                 ],
               ),
@@ -481,38 +507,44 @@ class _NavButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final era = IchinoUiStyleScope.isGoogleEra(context);
+    final color = selected
+        ? scheme.onPrimaryContainer
+        : scheme.onSurfaceVariant;
     return Material(
       color: selected ? scheme.primaryContainer : Colors.transparent,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(era ? 32 : 18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: EdgeInsets.symmetric(
+            horizontal: era ? 16 : 14,
+            vertical: 12,
+          ),
           child: Row(
             children: <Widget>[
-              Icon(
+              IchinoIcon(
                 icon,
-                size: 21,
-                color: selected
-                    ? scheme.onPrimaryContainer
-                    : scheme.onSurfaceVariant,
+                size: era ? 23 : 21,
+                color: color,
+                filled: selected,
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   label,
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: selected
-                        ? scheme.onPrimaryContainer
-                        : scheme.onSurfaceVariant,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: color,
+                    fontWeight: era
+                        ? (selected ? FontWeight.w600 : FontWeight.w400)
+                        : (selected ? FontWeight.w800 : FontWeight.w600),
                   ),
                 ),
               ),
               if (badge != null)
-                Icon(badge, size: 17, color: scheme.error)
-              else if (selected)
+                IchinoIcon(badge!, size: 17, color: scheme.error)
+              else if (selected && !era)
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 18,
@@ -542,6 +574,7 @@ class _SideStatus extends StatelessWidget {
   Widget _buildStatus(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final era = IchinoUiStyleScope.isGoogleEra(context);
     final snapshot = controller.snapshot;
     final preview = controller.preview;
     final active = controller.isLoggedIn;
@@ -564,7 +597,7 @@ class _SideStatus extends StatelessWidget {
         : !active
         ? scheme.outline
         : cooling
-        ? const Color(0xFF4F6EDB)
+        ? (era ? scheme.primary : const Color(0xFF4F6EDB))
         : controller.ticketBlocked
         ? scheme.error
         : scheme.secondary;
@@ -572,8 +605,10 @@ class _SideStatus extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(20),
+        color: era
+            ? scheme.surfaceContainerLow
+            : scheme.surfaceContainerHigh.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(era ? 24 : 20),
       ),
       child: showProfile
           ? Row(
@@ -592,7 +627,7 @@ class _SideStatus extends StatelessWidget {
                             preview?.displayName ??
                             '同步账号数据中…',
                         style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: era ? FontWeight.w500 : FontWeight.w800,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -640,13 +675,15 @@ class _SideStatus extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(label, style: theme.textTheme.labelMedium),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Ichino 2.0.0',
-                        style: theme.textTheme.labelSmall,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      if (!era) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          'Ichino 2.0.0',
+                          style: theme.textTheme.labelSmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -672,7 +709,7 @@ class _UserAvatar extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
-      child: Icon(
+      child: IchinoIcon(
         Icons.person,
         color: scheme.onPrimaryContainer,
         size: size * 0.62,
@@ -707,33 +744,43 @@ class _BusyPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final era = IchinoUiStyleScope.isGoogleEra(context);
     return Material(
-      color: scheme.inverseSurface,
-      elevation: 6,
-      shadowColor: Colors.black26,
+      color: era ? scheme.surfaceContainerLow : scheme.inverseSurface,
+      elevation: era ? 3 : 6,
+      shadowColor: era
+          ? scheme.primary.withValues(alpha: 0.35)
+          : Colors.black26,
+      surfaceTintColor: era ? Colors.transparent : null,
       borderRadius: BorderRadius.circular(100),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            SizedBox(
-              width: 15,
-              height: 15,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: scheme.onInverseSurface,
+            if (era)
+              const EraBusyIndicator()
+            else
+              SizedBox(
+                width: 15,
+                height: 15,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: scheme.onInverseSurface,
+                ),
               ),
-            ),
             const SizedBox(width: 10),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 240),
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.labelMedium
-                    ?.copyWith(color: scheme.onInverseSurface),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 240),
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: era ? scheme.onSurface : scheme.onInverseSurface,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],

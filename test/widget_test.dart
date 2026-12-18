@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ichino/main.dart';
 import 'package:ichino/services/song_alias_service.dart';
 import 'package:ichino/state/app_controller.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeSongAliasService extends SongAliasService {
@@ -45,8 +46,8 @@ void main() {
     expect(find.text('连接与账号'), findsNothing);
     expect(find.text('PowerOn 信息获取'), findsNothing);
     expect(find.text('编辑设置'), findsNothing);
-    expect(find.byIcon(Icons.home_rounded), findsWidgets);
-    expect(find.byIcon(Icons.card_giftcard_rounded), findsWidgets);
+    expect(find.byIcon(Symbols.home_rounded), findsWidgets);
+    expect(find.byIcon(Symbols.card_giftcard_rounded), findsWidgets);
     expect(find.byType(AnimatedSwitcher), findsWidgets);
     expect(find.text('服务器与传输加密'), findsNothing);
     expect(find.text('Chime'), findsNothing);
@@ -115,7 +116,7 @@ void main() {
     controller.dispose();
   });
 
-  testWidgets('settings switches between Material and MiuiX UI styles', (
+  testWidgets('settings switches between Google Era and MiuiX UI styles', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1440, 1000);
@@ -138,16 +139,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.config.uiStyle, 'miuix');
+    expect(find.byIcon(Icons.home_rounded), findsOneWidget);
     expect(find.byType(MiuixCard), findsWidgets);
-    expect(find.byType(MiuixSwitch), findsWidgets);
 
-    final materialChip = find.widgetWithText(ChoiceChip, 'Material');
-    await tester.ensureVisible(materialChip);
-    await tester.pump();
-    await tester.tap(materialChip);
+    final eraChip = find.widgetWithText(ChoiceChip, 'Google Era');
+    expect(eraChip.hitTestable(), findsOneWidget);
+    await tester.tap(eraChip);
     await tester.pumpAndSettle();
 
     expect(controller.config.uiStyle, 'material');
+    expect(find.byIcon(Symbols.home_rounded), findsOneWidget);
+    expect(tester.widget<ChoiceChip>(eraChip).selected, isTrue);
     expect(find.byType(MiuixCard), findsNothing);
     expect(tester.takeException(), isNull);
 
@@ -241,6 +243,44 @@ void main() {
     expect(search, findsOneWidget);
     await tester.enterText(search, '别名真爱');
     await settle(tester);
+    expect(find.text('True Love Song'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('delete score song picker matches aliases', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(() async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final result = AppController(songAliasService: _FakeSongAliasService());
+      await result.init();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      return result;
+    }))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+    expect(controller.songAliases[8], <String>['别名真爱']);
+
+    await tester.tap(find.text('Rating & 成绩').first);
+    await settle(tester);
+    await tester.ensureVisible(find.text('选歌'));
+    await tester.pump();
+    await tester.tap(find.text('选歌'));
+    await tester.pumpAndSettle();
+
+    final search = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField &&
+          (widget.decoration?.hintText?.contains('别名') ?? false),
+    );
+    expect(search, findsOneWidget);
+    await tester.enterText(search, '别名真爱');
+    await tester.pump();
     expect(find.text('True Love Song'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());

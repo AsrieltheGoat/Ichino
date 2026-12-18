@@ -22,7 +22,8 @@ dependencies:
   window_manager: ^0.5.2
   flutter_miuix: 1.4.0
   dynamic_color: 1.9.0
-
+  material_symbols_icons: 4.2960.0
+  xml: 7.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -32,7 +33,12 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/a000_mapping.json
+    - assets/fonts/OFL-GoogleSansFlex.txt
+    - assets/icon/ichino_icon.png
   fonts:
+    - family: Google Sans Flex
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex-Variable.ttf
     - family: Outfit
       fonts:
         - asset: assets/fonts/Outfit-Variable.ttf

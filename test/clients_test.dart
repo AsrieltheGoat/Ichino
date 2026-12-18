@@ -24,8 +24,9 @@ final AppConfig _config = AppConfig(
   regionId: 3,
   placeId: 42,
   token: 'tok-1',
-  powerOnUrl: IchinoDefaults.powerOnUrl,
+  powerOnUrl: 'http://poweron.local/net/initialize',
   powerOnVersion: '1.60',
+  powerOnKeyChipId: 'A63E-01A-000000000001',
 );
 
 Map<String, dynamic> _decodeBody(Uint8List bytes, AppConfig config) {
@@ -128,7 +129,7 @@ void main() {
         expect(loginBody['clientId'], _config.clientId);
         expect(loginBody['dateTime'], 1700000000);
         expect(loginBody['loginDateTime'], 1700000000);
-        expect(loginBody['isContinue'], true);
+        expect(loginBody['isContinue'], isFalse);
         expect(loginBody['genericFlag'], 0);
         expect(loginBody['token'], 'tok-1');
 
@@ -168,8 +169,6 @@ void main() {
         final tokenConfig = _config.copyWith(
           accessCode: '',
           token: 'aime-token',
-          isContinue: true,
-          genericFlag: 7,
         );
         late Map<String, dynamic> loginBody;
         final client = MockClient((request) async {
@@ -281,10 +280,7 @@ void main() {
     test('net/initialize encrypted request and response are handled', () async {
       final client = MockClient((request) async {
         expect(request.method, 'POST');
-        expect(
-          request.url.toString(),
-          'https://at.sys-allnet.cn/net/initialize',
-        );
+        expect(request.url.toString(), 'http://poweron.local/net/initialize');
         expect(_header(request.headers, 'User-Agent'), 'SDGB;Windows/Lite');
         expect(_header(request.headers, 'Pragma'), 'DFI');
         final decryptedRequest = IchinoCipher.aesCbcNoPadding128(
@@ -292,9 +288,14 @@ void main() {
           Uint8List(16),
           request.bodyBytes,
         );
-        final plain = decryptedRequest.sublist(16);
-        final pad = plain.last;
-        final query = utf8.decode(plain.sublist(0, plain.length - pad));
+        final pad = decryptedRequest.last;
+        final payload = decryptedRequest.sublist(
+          0,
+          decryptedRequest.length - pad,
+        );
+        expect(payload.sublist(0, 16), everyElement(0));
+        expect(payload.sublist(16, 32), everyElement(0));
+        final query = utf8.decode(payload.sublist(32));
         expect(
           query,
           'title_id=SDGB&title_ver=1.60&client_id=A63E-01A-000000000001',
@@ -307,7 +308,11 @@ void main() {
             '&region_name1=${Uri.encodeComponent('中国')}&region_name2=&region_name3='
             '&country=CHN&location_type=1&utc_time=2026-12-16T08%3A34%3A49Z'
             '&client_timezone=%2B0800&res_ver=3&token=tok';
-        return http.Response.bytes(buildPowerOnReply(replyText), 200);
+        return http.Response.bytes(
+          buildPowerOnReply(replyText),
+          200,
+          headers: <String, String>{'content-type': 'text/html; charset=utf-8'},
+        );
       });
       final result = await PowerOnClient(httpClient: client).send(_config);
       expect(result.stat, 1);
@@ -320,6 +325,43 @@ void main() {
       expect(result.token, 'tok');
       expect(result.address, 'http://game.local:9000/sessionpath/');
     });
+
+    test(
+      'parseBody uses unquote UTF-8 semantics and tolerates bad escapes',
+      () {
+        final fields = PowerOnClient.parseBody(
+          'result=1&name=${Uri.encodeComponent('北京')}'
+          '&nickname=%E6%B5%8B%E8%AF%95&bad=%GG&plus=a+b',
+        );
+        expect(fields['result'], '1');
+        expect(fields['name'], '北京');
+        expect(fields['nickname'], '测试');
+        expect(fields['plus'], 'a+b');
+        expect(fields['bad'], '%GG');
+        final malformed = PowerOnClient.parseBody('name=test%B1%B1%BE%A9');
+        expect(malformed['name'], contains('\uFFFD'));
+      },
+    );
+
+    test(
+      'PowerOn requires KeyChipID and does not fall back to clientId',
+      () async {
+        final client = MockClient((request) async {
+          fail('PowerOn should reject an empty KeyChipID before sending');
+        });
+        await expectLater(
+          PowerOnClient(httpClient: client)
+              .send(_config.copyWith(powerOnKeyChipId: '')),
+          throwsA(
+            isA<PowerOnException>().having(
+              (error) => error.message,
+              'message',
+              contains('KeyChipID'),
+            ),
+          ),
+        );
+      },
+    );
 
     test('result != 1 raises PowerOnException', () async {
       final client = MockClient((request) async {
@@ -415,10 +457,25 @@ void main() {
     expect(defaults.placeId, 0);
     expect(defaults.placeName, isEmpty);
     expect(defaults.token, isEmpty);
+    expect(defaults.isContinue, isFalse);
+    expect(defaults.genericFlag, 0);
     expect(defaults.powerOnUrl, isEmpty);
+    expect(defaults.powerOnKeyChipId, isEmpty);
     expect(defaults.chimeEndpoint, isEmpty);
     expect(defaults.powerOnVersion, '1.60');
     expect(defaults.connectionErrors(), isNotEmpty);
+  });
+
+  test('AppConfig ignores legacy mutable isContinue and genericFlag', () {
+    final config = AppConfig.fromJson(<String, dynamic>{
+      ...const AppConfig().toJson(),
+      'isContinue': true,
+      'genericFlag': 7,
+    });
+    expect(config.isContinue, isFalse);
+    expect(config.genericFlag, 0);
+    expect(config.toJson()['isContinue'], isFalse);
+    expect(config.toJson()['genericFlag'], 0);
   });
 
   test('AppConfig validates AES lengths and URLs', () {

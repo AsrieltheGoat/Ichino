@@ -45,7 +45,6 @@ class _PartnersPageState extends State<PartnersPage> {
     final picked = await showSearchPicker<PartnerInfo>(
       context,
       title: '选择旅行伙伴',
-      subtitle: '来自本地 mapping',
       items: mapping.partners,
       labelOf: (partner) => partner.name,
       subtitleOf: (partner) => 'ID #${partner.id} · ${partner.genre}',
@@ -164,7 +163,7 @@ class _PartnersPageState extends State<PartnersPage> {
             child: partner == null
                 ? Row(
                     children: <Widget>[
-                      Icon(
+                      IchinoIcon(
                         Icons.touch_app_rounded,
                         color: scheme.outline,
                         size: 20,
@@ -220,7 +219,7 @@ class _PartnersPageState extends State<PartnersPage> {
             children: <Widget>[
               OutlinedButton.icon(
                 onPressed: _pickFromSheet,
-                icon: const Icon(Icons.travel_explore_rounded, size: 18),
+                icon: const IchinoIcon(Icons.travel_explore_rounded, size: 18),
                 label: const Text('从 mapping 搜索选择'),
               ),
               if (_selected != null || _customId.text.isNotEmpty)
@@ -229,7 +228,7 @@ class _PartnersPageState extends State<PartnersPage> {
                     _selected = null;
                     _customId.clear();
                   }),
-                  icon: const Icon(Icons.clear_rounded, size: 18),
+                  icon: const IchinoIcon(Icons.clear_rounded, size: 18),
                   label: const Text('清空选择'),
                 ),
             ],
@@ -252,36 +251,11 @@ class _PartnersPageState extends State<PartnersPage> {
             ),
           ),
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Icon(
-                  Icons.info_outline_rounded,
-                  size: 18,
-                  color: scheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    '只增加伙伴持有数，不改亲密度和角色数据。',
-                    style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: canSend ? _send : null,
-              icon: const Icon(Icons.group_add_rounded, size: 20),
+              icon: const IchinoIcon(Icons.group_add_rounded, size: 20),
               label: Text(controller.busyWrite ? '写入中…' : '增加旅行伙伴'),
             ),
           ),
@@ -335,7 +309,7 @@ class _PartnersPageState extends State<PartnersPage> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: '筛选名称、ID 或分类…',
-              prefixIcon: const Icon(Icons.search_rounded),
+              prefixIcon: const IchinoIcon(Icons.search_rounded),
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
@@ -344,7 +318,7 @@ class _PartnersPageState extends State<PartnersPage> {
                         _search.clear();
                         setState(() {});
                       },
-                      icon: const Icon(Icons.clear_rounded),
+                      icon: const IchinoIcon(Icons.clear_rounded),
                     ),
             ),
           ),
@@ -430,7 +404,7 @@ class _PartnersPageState extends State<PartnersPage> {
                                 background: scheme.secondaryContainer,
                               ),
                             ),
-                          Icon(
+                          IchinoIcon(
                             selected
                                 ? Icons.check_circle_rounded
                                 : Icons.radio_button_unchecked_rounded,
