@@ -144,6 +144,11 @@ void main() {
     expect(MutationEngine.ensureUserData(userAll)['playerRating'], 12000);
     expect(MutationEngine.ensurePreviewRating(userAll)['rating'], 17321);
     expect(MutationEngine.setRating(userAll), isNotEmpty);
+    expect(MutationEngine.setRating(userAll, previewRating: 99999), isEmpty);
+    expect(
+      MutationEngine.setRating(userAll, previewRating: 100000),
+      isNotEmpty,
+    );
   });
 
   test('mileage accepts full signed int32 range and rejects out-of-range', () {

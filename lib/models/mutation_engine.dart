@@ -193,12 +193,11 @@ class MutationEngine {
     if (playerRating == null && previewRating == null) {
       return '请填写玩家 Rating 或预览 Rating';
     }
-    if (playerRating != null && (playerRating < 0 || playerRating > 9999999)) {
-      return '玩家 Rating 范围需在 0 与 9,999,999 之间';
+    if (playerRating != null && (playerRating < 0 || playerRating > 99999)) {
+      return '玩家 Rating 范围需在 0 与 99,999 之间';
     }
-    if (previewRating != null &&
-        (previewRating < 0 || previewRating > 9999999)) {
-      return '预览 Rating 范围需在 0 与 9,999,999 之间';
+    if (previewRating != null && (previewRating < 0 || previewRating > 99999)) {
+      return '预览 Rating 范围需在 0 与 99,999 之间';
     }
     final userData = ensureUserData(userAll);
     if (playerRating != null) {

@@ -80,10 +80,10 @@ class _StatsPageState extends State<StatsPage> {
     int? preview;
     if (pRaw.isNotEmpty) {
       player = int.tryParse(pRaw);
-      if (player == null || player < 0 || player > 9999999) {
+      if (player == null || player < 0 || player > 99999) {
         await showErrorSnack(
           context,
-          '玩家 Rating 需为 0 到 9,999,999 的整数',
+          '玩家 Rating 需为 0 到 99,999 的整数',
           controller,
         );
         return;
@@ -91,10 +91,10 @@ class _StatsPageState extends State<StatsPage> {
     }
     if (vRaw.isNotEmpty) {
       preview = int.tryParse(vRaw);
-      if (preview == null || preview < 0 || preview > 9999999) {
+      if (preview == null || preview < 0 || preview > 99999) {
         await showErrorSnack(
           context,
-          '预览 Rating 需为 0 到 9,999,999 的整数',
+          '预览 Rating 需为 0 到 99,999 的整数',
           controller,
         );
         return;
@@ -301,7 +301,7 @@ class _StatsPageState extends State<StatsPage> {
           ),
           const SizedBox(height: 10),
           Text(
-            '可只填一项；范围 0–9,999,999。',
+            '可只填一项；范围 0–99,999。',
             style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
           ),
         ],
