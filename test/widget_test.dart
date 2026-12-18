@@ -72,6 +72,14 @@ void main() {
     expect(find.text('处理流程'), findsNothing);
     expect(find.text('参考与说明'), findsNothing);
 
+    await tester.tap(find.text('娱乐功能').first);
+    await settle(tester);
+    expect(find.text('发送礼物歌曲'), findsWidgets);
+
+    await tester.tap(find.text('歌曲解锁').first);
+    await settle(tester);
+    expect(find.textContaining('本版本更新歌曲(Circle)'), findsOneWidget);
+
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
   });

@@ -5,7 +5,7 @@ import '../models/app_config.dart';
 import '../models/mapping.dart';
 import '../state/app_controller.dart';
 import '../widgets/ichino_widgets.dart';
-import '../widgets/pickers.dart';
+import '../widgets/song_picker.dart';
 import 'page_helpers.dart';
 
 class StatsPage extends StatefulWidget {
@@ -130,25 +130,20 @@ class _StatsPageState extends State<StatsPage> {
       await showErrorSnack(context, 'mapping 尚未加载完成，可改用自定义歌曲 ID', controller);
       return;
     }
-    final aliasesBySongId = controller.songAliases;
-    final picked = await showSearchPicker<SongInfo>(
+    final picked = await showSongPicker(
       context,
+      controller: controller,
       title: '选择要删除成绩的歌曲',
-      items: mapping.songs,
-      labelOf: (song) => song.name,
-      subtitleOf: (song) => '#${song.id} · ${song.artist} · ${song.genre}',
-      searchTextOf: (song) {
-        final aliases = aliasesBySongId[song.id]?.join(' ') ?? '';
-        return '${song.id} ${song.name} ${song.artist} ${song.genre} ${song.versionName} $aliases';
-      },
-      badgeOf: (song) => '#${song.id}',
-      hintText: '搜索曲名、别名、ID、艺术家…',
+      multiple: false,
     );
-    if (picked != null && mounted) {
-      setState(() {
-        _deleteSong = picked;
-        _customSongId.clear();
-      });
+    if (picked != null && picked.isNotEmpty && mounted) {
+      final song = mapping.songById(picked.first);
+      if (song != null) {
+        setState(() {
+          _deleteSong = song;
+          _customSongId.clear();
+        });
+      }
     }
   }
 

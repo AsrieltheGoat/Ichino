@@ -1326,6 +1326,14 @@ class AppController extends ChangeNotifier {
     );
   }
 
+  Future<WriteResult> sendGiftSongs(Iterable<int> musicIds) {
+    final ids = musicIds.toSet();
+    return _performWrite(
+      '发送礼物歌曲 ${ids.length} 首',
+      (all) => MutationEngine.sendGiftSongs(all, ids),
+    );
+  }
+
   String _formatPlayDate(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 

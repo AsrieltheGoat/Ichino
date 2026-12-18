@@ -7,9 +7,10 @@ class IchinoNav {
   static const int partners = 3;
   static const int songs = 4;
   static const int stats = 5;
-  static const int opt = 6;
-  static const int settings = 7;
-  static const int about = 8;
+  static const int entertainment = 6;
+  static const int opt = 7;
+  static const int settings = 8;
+  static const int about = 9;
 
   static const List<String> labels = <String>[
     '总览',
@@ -18,6 +19,7 @@ class IchinoNav {
     '旅行伙伴',
     '歌曲解锁',
     'Rating & 成绩',
+    '娱乐功能',
     'OPT 工坊',
     '设置',
     '关于',
@@ -30,6 +32,7 @@ class IchinoNav {
     Icons.explore_rounded,
     Icons.library_music_rounded,
     Icons.trending_up_rounded,
+    Icons.celebration_rounded,
     Icons.inventory_2_rounded,
     Icons.tune_rounded,
     Icons.info_rounded,

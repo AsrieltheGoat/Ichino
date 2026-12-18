@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../models/mapping.dart';
 import '../state/app_controller.dart';
 import '../widgets/ichino_widgets.dart';
+import '../widgets/song_picker.dart';
 import 'page_helpers.dart';
 
 class SongsPage extends StatefulWidget {
@@ -16,10 +16,8 @@ class SongsPage extends StatefulWidget {
 }
 
 class _SongsPageState extends State<SongsPage> {
-  final TextEditingController _search = TextEditingController();
   final TextEditingController _customId = TextEditingController();
   final Set<int> _selected = <int>{};
-  String _filter = 'all';
   bool _base = false;
   bool _master = true;
   bool _remaster = true;
@@ -28,30 +26,8 @@ class _SongsPageState extends State<SongsPage> {
 
   @override
   void dispose() {
-    _search.dispose();
     _customId.dispose();
     super.dispose();
-  }
-
-  List<SongInfo> _visibleSongs() {
-    final mapping = controller.mapping;
-    if (mapping == null) return <SongInfo>[];
-    final query = _search.text.trim().toLowerCase();
-    return mapping.songs.where((song) {
-      if (_filter == 'hidden' && song.lockType == 0) return false;
-      if (_filter == 'selected' && !_selected.contains(song.id)) return false;
-      if (query.isEmpty) return true;
-      final aliases = controller.songAliases[song.id]?.join(' ') ?? '';
-      return '${song.id} ${song.name} ${song.artist} ${song.genre} ${song.versionName} $aliases'
-          .toLowerCase()
-          .contains(query);
-    }).toList();
-  }
-
-  void _toggle(int id) {
-    setState(() {
-      if (!_selected.add(id)) _selected.remove(id);
-    });
   }
 
   Future<void> _addCustomId() async {
@@ -318,17 +294,6 @@ class _SongsPageState extends State<SongsPage> {
 
   Widget _buildLibrary(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final mapping = controller.mapping;
-    final filtered = _visibleSongs();
-    final filters = <(String, String)>[
-      ('all', '全部 ${mapping?.songs.length ?? 0}'),
-      (
-        'hidden',
-        '隐藏 / 条件曲 ${mapping?.songs.where((s) => s.lockType != 0).length ?? 0}',
-      ),
-      ('selected', '已选 ${_selected.length}'),
-    ];
     return ExpressiveCard(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -353,175 +318,14 @@ class _SongsPageState extends State<SongsPage> {
             ],
           ),
           const SizedBox(height: 14),
-          TextField(
-            controller: _search,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: '搜索曲名、别名、ID、艺术家、分类、版本…',
-              prefixIcon: const IchinoIcon(Icons.search_rounded),
-              suffixIcon: _search.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: '清空搜索',
-                      onPressed: () {
-                        _search.clear();
-                        setState(() {});
-                      },
-                      icon: const IchinoIcon(Icons.clear_rounded),
-                    ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: filters
-                .map(
-                  (item) => ChoiceChip(
-                    selected: _filter == item.$1,
-                    label: Text(item.$2),
-                    onSelected: (_) => setState(() => _filter = item.$1),
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  '${filtered.length} 首匹配 · 已选 ${_selected.length} 首',
-                  style: theme.textTheme.labelMedium,
-                ),
-              ),
-              TextButton(
-                onPressed: filtered.isEmpty
-                    ? null
-                    : () => setState(
-                        () => _selected.addAll(filtered.map((s) => s.id)),
-                      ),
-                child: const Text('勾选当前筛选'),
-              ),
-              TextButton(
-                onPressed: _selected.isEmpty
-                    ? null
-                    : () => setState(_selected.clear),
-                child: const Text('清空已选'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Container(
-            height: 560,
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHigh.withValues(alpha: 0.35),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: mapping == null
-                ? Center(
-                    child: Text(
-                      'mapping 加载中…',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  )
-                : filtered.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        IchinoIcon(
-                          Icons.search_off_rounded,
-                          size: 36,
-                          color: scheme.outline,
-                        ),
-                        const SizedBox(height: 8),
-                        Text('没有匹配的歌曲', style: theme.textTheme.titleMedium),
-                      ],
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(8),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 4),
-                    itemBuilder: (context, index) {
-                      final song = filtered[index];
-                      final selected = _selected.contains(song.id);
-                      return Material(
-                        color: selected
-                            ? scheme.primaryContainer.withValues(alpha: 0.45)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(16),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => _toggle(song.id),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 7,
-                            ),
-                            child: Row(
-                              children: <Widget>[
-                                Checkbox(
-                                  value: selected,
-                                  onChanged: (_) => _toggle(song.id),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 5,
-                                  ),
-                                  constraints: const BoxConstraints(
-                                    minWidth: 52,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: scheme.surfaceContainerLowest,
-                                    borderRadius: BorderRadius.circular(9),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    '${song.id}',
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      Text(
-                                        song.name,
-                                        style: theme.textTheme.titleSmall,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${song.artist} · ${song.genre} · ${song.versionName}',
-                                        style: theme.textTheme.bodySmall,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (song.lockType != 0)
-                                  PillTag(
-                                    label: '条件曲',
-                                    foreground: scheme.onTertiaryContainer,
-                                    background: scheme.tertiaryContainer,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
+          SongPickerPanel(
+            controller: controller,
+            selected: _selected,
+            onSelectedChanged: (next) => setState(() {
+              _selected
+                ..clear()
+                ..addAll(next);
+            }),
           ),
         ],
       ),

@@ -264,6 +264,36 @@ class MutationEngine {
     return '';
   }
 
+  /// ItemKind 4 = Present。Present ID 的编码为 `presentType * 1,000,000 + itemId`，
+  /// 其中 presentType 5 = ItemKind.Music（基础曲目解锁）。
+  static const int presentKind = 4;
+  static const int presentKindConvert = 1000000;
+  static const int musicPresentType = 5;
+
+  static int giftSongPresentId(int musicId) =>
+      musicPresentType * presentKindConvert + musicId;
+
+  /// 把歌曲以 ItemKind 4 的“礼物歌曲”形式加入 userItemList。
+  static String sendGiftSongs(
+    Map<String, dynamic> userAll,
+    Iterable<int> musicIds,
+  ) {
+    final ids = musicIds.toSet();
+    if (ids.isEmpty) return '请先选择歌曲';
+    for (final id in ids) {
+      if (id <= 0) return '歌曲 ID 需为正整数';
+      if (id >= presentKindConvert) return '歌曲 ID 超出礼物编码范围';
+      final error = addItemQuantity(
+        userAll,
+        kind: presentKind,
+        itemId: giftSongPresentId(id),
+        quantity: 1,
+      );
+      if (error.isNotEmpty) return error;
+    }
+    return '';
+  }
+
   static ScoreDeletion? zeroScore(
     Map<String, dynamic> userAll,
     int musicId,

@@ -8,6 +8,7 @@ import '../widgets/google_era.dart';
 import 'about_page.dart';
 import 'collections_page.dart';
 import 'dashboard_page.dart';
+import 'entertainment_page.dart';
 import 'opt_page.dart';
 import 'partners_page.dart';
 import 'settings_page.dart';
@@ -57,6 +58,8 @@ class _HomeShellState extends State<HomeShell> {
         return SongsPage(controller: controller);
       case IchinoNav.stats:
         return StatsPage(controller: controller);
+      case IchinoNav.entertainment:
+        return EntertainmentPage(controller: controller);
       case IchinoNav.opt:
         return OptPage(controller: controller);
       case IchinoNav.settings:
@@ -370,6 +373,8 @@ class _HomeShellState extends State<HomeShell> {
                   index < IchinoNav.labels.length;
                   index++
                 ) ...[
+                  if (index == IchinoNav.entertainment)
+                    const Divider(height: 24, indent: 16, endIndent: 16),
                   if (era && index == IchinoNav.settings)
                     const Divider(height: 28, indent: 16, endIndent: 16),
                   Padding(
