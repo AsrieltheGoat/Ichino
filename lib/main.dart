@@ -6,6 +6,7 @@ import 'models/app_config.dart';
 import 'screens/home_shell.dart';
 import 'state/app_controller.dart';
 import 'theme/ichino_theme.dart';
+import 'widgets/keyboard_dismiss.dart';
 import 'widgets/window_frame.dart';
 
 Future<void> main() async {
@@ -153,7 +154,9 @@ class _IchinoAppState extends State<IchinoApp> {
               brightness: brightness,
               seedColor: seedColor,
             ),
-            child: WindowFrame(child: child ?? const SizedBox.shrink()),
+            child: KeyboardDismissOnTap(
+              child: WindowFrame(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         );
       },
