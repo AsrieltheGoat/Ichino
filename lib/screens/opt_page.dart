@@ -184,13 +184,7 @@ class _OptPageState extends State<OptPage> {
               labelText: 'OPT 下载地址',
               hintText: 'https://example.com/SDGB_A061_20261216000000_0.opt',
               prefixIcon: IchinoIcon(Icons.link_rounded),
-              helperText: '支持直链下载，文件名取自 URL',
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            '自动获取会使用当前 PowerOn 配置请求 /net/delivery/instruction。',
-            style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 16),
           Wrap(

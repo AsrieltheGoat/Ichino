@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/ichino_theme.dart';
 import '../widgets/google_era.dart';
@@ -15,6 +16,16 @@ class AboutPage extends StatelessWidget {
       'https://assets2.lxns.net/maimai/icon/<iconId>.png';
   static const String aliasEndpoint =
       'https://maimai.lxns.net/api/v0/maimai/alias/list';
+  static const String githubUrl = 'https://github.com/illusionobj/Ichino';
+
+  Future<void> _openGithub(BuildContext context) async {
+    final ok = await launchUrl(
+      Uri.parse(githubUrl),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!context.mounted) return;
+    if (!ok) showIchinoSnack(context, '打开 GitHub 链接失败', error: true);
+  }
 
   Future<void> _copy(BuildContext context, String text, String label) async {
     await Clipboard.setData(ClipboardData(text: text));
@@ -133,6 +144,7 @@ class AboutPage extends StatelessWidget {
             );
             final resources = _ResourcesCard(
               onCopy: (text, label) => _copy(context, text, label),
+              onOpenGithub: () => _openGithub(context),
             );
             if (!wide) {
               return Column(
@@ -391,9 +403,10 @@ class _OpenSourceCard extends StatelessWidget {
 }
 
 class _ResourcesCard extends StatelessWidget {
-  const _ResourcesCard({required this.onCopy});
+  const _ResourcesCard({required this.onCopy, required this.onOpenGithub});
 
   final void Function(String text, String label) onCopy;
+  final VoidCallback onOpenGithub;
 
   @override
   Widget build(BuildContext context) {
@@ -429,6 +442,16 @@ class _ResourcesCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
+          _ResourceTile(
+            icon: Icons.code_rounded,
+            title: 'GitHub 仓库',
+            subtitle: 'Ichino 源代码与更新',
+            url: AboutPage.githubUrl,
+            tooltip: '复制 GitHub 链接',
+            onCopy: () => onCopy(AboutPage.githubUrl, 'GitHub 链接'),
+            onOpen: onOpenGithub,
+          ),
+          const SizedBox(height: 10),
           _ResourceTile(
             icon: Icons.account_circle_rounded,
             title: '玩家头像',
@@ -561,6 +584,7 @@ class _ResourceTile extends StatelessWidget {
     required this.url,
     required this.tooltip,
     required this.onCopy,
+    this.onOpen,
   });
 
   final IconData icon;
@@ -569,6 +593,7 @@ class _ResourceTile extends StatelessWidget {
   final String url;
   final String tooltip;
   final VoidCallback onCopy;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -631,6 +656,12 @@ class _ResourceTile extends StatelessWidget {
               ),
             ),
           ),
+          if (onOpen != null)
+            IconButton(
+              tooltip: '打开 GitHub 仓库',
+              onPressed: onOpen,
+              icon: const IchinoIcon(Icons.open_in_new_rounded, size: 18),
+            ),
           IconButton(
             tooltip: tooltip,
             onPressed: onCopy,

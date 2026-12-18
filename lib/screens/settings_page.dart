@@ -672,7 +672,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 6),
                     Text(title, style: theme.textTheme.titleLarge),
                   ],
                 ),

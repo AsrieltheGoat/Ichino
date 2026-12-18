@@ -373,6 +373,9 @@ void main() {
     expect(find.textContaining('GPL-3.0'), findsWidgets);
     expect(find.textContaining('落雪查分器'), findsWidgets);
     expect(find.textContaining('玩家头像与歌曲别名数据来自落雪查分器'), findsOneWidget);
+    expect(find.text('GitHub 仓库'), findsOneWidget);
+    expect(find.text('https://github.com/illusionobj/Ichino'), findsOneWidget);
+    expect(find.byTooltip('打开 GitHub 仓库'), findsOneWidget);
     expect(find.text('查看许可证要点'), findsOneWidget);
 
     await tester.tap(find.text('查看许可证要点'));
