@@ -33,6 +33,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - path: assets/commit.txt
+      transformers:
+        - package: ichino:build_commit
     - assets/data/a000_mapping.json
     - assets/fonts/OFL-GoogleSansFlex.txt
     - assets/icon/ichino_icon.png

@@ -23,6 +23,7 @@ import '../services/opt_service.dart';
 import '../services/opt_unpacker.dart';
 import '../services/poweron_client.dart';
 import '../services/song_alias_service.dart';
+import '../services/song_query_service.dart';
 import '../services/user_all_payload_builder.dart';
 
 class WriteResult {
@@ -63,6 +64,7 @@ class AppController extends ChangeNotifier {
     OptService? optService,
     OptDeliveryClient? optDeliveryClient,
     SongAliasService? songAliasService,
+    SongQueryService? songQueryService,
     A000Mapping? mappingOverride,
   }) : _mapping = mappingOverride {
     this.gameClient = gameClient ?? GameClient();
@@ -73,6 +75,7 @@ class AppController extends ChangeNotifier {
     this.optService = optService ?? OptService();
     this.optDeliveryClient = optDeliveryClient ?? OptDeliveryClient();
     this.songAliasService = songAliasService ?? SongAliasService();
+    this.songQueryService = songQueryService ?? SongQueryService();
     this.repository = repository ?? MaiRepository(this.gameClient);
   }
 
@@ -89,6 +92,7 @@ class AppController extends ChangeNotifier {
   late final OptService optService;
   late final OptDeliveryClient optDeliveryClient;
   late final SongAliasService songAliasService;
+  late final SongQueryService songQueryService;
 
   AppConfig _config = const AppConfig();
   A000Mapping? _mapping;
@@ -266,8 +270,15 @@ class AppController extends ChangeNotifier {
     unawaited(refreshSongAliases(silent: true));
   }
 
-  Future<void> refreshSongAliases({bool silent = false}) async {
-    if (_busySongAliases || _songAliasRefreshAttempted || _disposed) return;
+  Future<void> refreshSongAliases({
+    bool silent = false,
+    bool force = false,
+  }) async {
+    if (_busySongAliases ||
+        _disposed ||
+        (_songAliasRefreshAttempted && !force)) {
+      return;
+    }
     _songAliasRefreshAttempted = true;
     _busySongAliases = true;
     if (!silent) notifyListeners();

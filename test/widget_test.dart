@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ichino/main.dart';
@@ -75,6 +76,10 @@ void main() {
     await tester.tap(find.text('娱乐功能').first);
     await settle(tester);
     expect(find.text('发送礼物歌曲'), findsWidgets);
+
+    await tester.tap(find.text('数据查询'));
+    await settle(tester);
+    expect(find.text('搜索曲名、别名、ID 或定数'), findsOneWidget);
 
     await tester.tap(find.text('歌曲解锁').first);
     await settle(tester);
@@ -295,6 +300,26 @@ void main() {
     controller.dispose();
   });
 
+  testWidgets('rating edit uses a single combined input', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = (await tester.runAsync(bootController))!;
+    await tester.pumpWidget(IchinoApp(controller: controller));
+    await settle(tester);
+    await tester.tap(find.text('Rating & 成绩').first);
+    await settle(tester);
+
+    expect(find.widgetWithText(TextField, 'Rating'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '玩家 Rating'), findsNothing);
+    expect(find.widgetWithText(TextField, '预览 Rating'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
   testWidgets('mobile shell shows bottom navigation and core dashboard', (
     tester,
   ) async {
@@ -317,6 +342,12 @@ void main() {
     await settle(tester);
     expect(find.text('设置'), findsWidgets);
     expect(find.text('旅行伙伴'), findsWidgets);
+
+    await tester.tap(find.text('数据查询'));
+    await settle(tester);
+    expect(find.text('搜索曲名、别名、ID 或定数'), findsOneWidget);
+    expect(find.byType(Drawer), findsNothing);
+    expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
@@ -366,8 +397,14 @@ void main() {
 
     await tester.tap(find.text('关于').first);
     await settle(tester);
+    final commit = await tester.runAsync(
+      () => rootBundle.loadString('assets/commit.txt'),
+    );
+    await tester.pump();
 
     expect(find.text('关于 Ichino'), findsOneWidget);
+    expect(commit, matches(RegExp(r'^(?:[0-9a-f]{6}|—)$')));
+    expect(find.text('Commit $commit'), findsOneWidget);
     expect(find.textContaining('完全免费且开源'), findsWidgets);
     expect(find.textContaining('采用 GPL-3.0 许可'), findsWidgets);
     expect(find.textContaining('GPL-3.0'), findsWidgets);

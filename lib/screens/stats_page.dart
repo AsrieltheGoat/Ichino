@@ -18,8 +18,7 @@ class StatsPage extends StatefulWidget {
 }
 
 class _StatsPageState extends State<StatsPage> {
-  final TextEditingController _playerRating = TextEditingController();
-  final TextEditingController _previewRating = TextEditingController();
+  final TextEditingController _rating = TextEditingController();
   final TextEditingController _mileage = TextEditingController();
   final TextEditingController _customSongId = TextEditingController();
   SongInfo? _deleteSong;
@@ -37,8 +36,7 @@ class _StatsPageState extends State<StatsPage> {
 
   @override
   void dispose() {
-    _playerRating.dispose();
-    _previewRating.dispose();
+    _rating.dispose();
     _mileage.dispose();
     _customSongId.dispose();
     super.dispose();
@@ -70,39 +68,19 @@ class _StatsPageState extends State<StatsPage> {
   }
 
   Future<void> _applyRating() async {
-    final pRaw = _playerRating.text.trim();
-    final vRaw = _previewRating.text.trim();
-    if (pRaw.isEmpty && vRaw.isEmpty) {
-      await showErrorSnack(context, '请填写玩家 Rating 或预览 Rating', controller);
+    final raw = _rating.text.trim();
+    if (raw.isEmpty) {
+      await showErrorSnack(context, '请填写 Rating', controller);
       return;
     }
-    int? player;
-    int? preview;
-    if (pRaw.isNotEmpty) {
-      player = int.tryParse(pRaw);
-      if (player == null || player < 0 || player > 99999) {
-        await showErrorSnack(
-          context,
-          '玩家 Rating 需为 0 到 99,999 的整数',
-          controller,
-        );
-        return;
-      }
-    }
-    if (vRaw.isNotEmpty) {
-      preview = int.tryParse(vRaw);
-      if (preview == null || preview < 0 || preview > 99999) {
-        await showErrorSnack(
-          context,
-          '预览 Rating 需为 0 到 99,999 的整数',
-          controller,
-        );
-        return;
-      }
+    final value = int.tryParse(raw);
+    if (value == null || value < 0 || value > 99999) {
+      await showErrorSnack(context, 'Rating 需为 0 到 99,999 的整数', controller);
+      return;
     }
     await runWrite(
       context,
-      controller.setRating(playerRating: player, previewRating: preview),
+      controller.setRating(playerRating: value, previewRating: value),
     );
   }
 
@@ -265,32 +243,16 @@ class _StatsPageState extends State<StatsPage> {
           ),
           const SizedBox(height: 14),
           TextField(
-            controller: _playerRating,
+            controller: _rating,
             keyboardType: TextInputType.number,
             inputFormatters: <TextInputFormatter>[
               FilteringTextInputFormatter.digitsOnly,
             ],
             decoration: InputDecoration(
-              labelText: '玩家 Rating',
+              labelText: 'Rating',
               hintText: snapshot == null
                   ? '例如 15000'
-                  : '当前 ${snapshot.playerRating}',
-              helperText: '留空表示不改',
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _previewRating,
-            keyboardType: TextInputType.number,
-            inputFormatters: <TextInputFormatter>[
-              FilteringTextInputFormatter.digitsOnly,
-            ],
-            decoration: InputDecoration(
-              labelText: '预览 Rating',
-              hintText: snapshot == null
-                  ? '例如 15000'
-                  : '当前 ${snapshot.previewRating}',
-              helperText: '留空表示不改',
+                  : '当前玩家 ${snapshot.playerRating} / 预览 ${snapshot.previewRating}',
             ),
           ),
           const SizedBox(height: 16),
@@ -298,11 +260,6 @@ class _StatsPageState extends State<StatsPage> {
             onPressed: allowWrite ? _applyRating : null,
             icon: const IchinoIcon(Icons.bolt_rounded, size: 20),
             label: Text(controller.busyWrite ? '写入中…' : '应用 Rating 修改'),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            '可只填一项；范围 0–99,999。',
-            style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
           ),
         ],
       ),

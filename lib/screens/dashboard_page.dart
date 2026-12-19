@@ -148,7 +148,7 @@ class DashboardPage extends StatelessWidget {
         ),
         if (controller.preview != null) ...<Widget>[
           const SizedBox(height: 20),
-          _PreviewAccountCard(preview: controller.preview!),
+          PreviewAccountCard(preview: controller.preview!),
         ],
         if (snapshot != null && snapshot.hasBlockingTickets) ...<Widget>[
           const SizedBox(height: 20),
@@ -159,7 +159,7 @@ class DashboardPage extends StatelessWidget {
         ],
         const SizedBox(height: 22),
         if (snapshot != null) ...<Widget>[
-          _StatGrid(controller: controller),
+          AccountStatGrid(controller: controller),
           const SizedBox(height: 22),
         ],
         _ActivityCard(
@@ -534,13 +534,6 @@ class _HeroLeft extends StatelessWidget {
                         minHeight: 10,
                         color: extra.heroAccent,
                         backgroundColor: cream.withValues(alpha: 0.14),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '写入冷却中 · 60 秒后发包通道解锁',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: cream.withValues(alpha: 0.65),
                       ),
                     ),
                   ],
@@ -1017,8 +1010,8 @@ class _TicketBlockCard extends StatelessWidget {
   }
 }
 
-class _PreviewAccountCard extends StatelessWidget {
-  const _PreviewAccountCard({required this.preview});
+class PreviewAccountCard extends StatelessWidget {
+  const PreviewAccountCard({super.key, required this.preview});
 
   final AccountPreview preview;
 
@@ -1094,7 +1087,14 @@ class _PreviewAccountCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          Wrap(spacing: 10, runSpacing: 10, children: tags),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: <Widget>[
+              for (final tag in tags)
+                FittedBox(fit: BoxFit.scaleDown, child: tag),
+            ],
+          ),
           if (preview.errorId != 0) ...<Widget>[
             const SizedBox(height: 12),
             Text(
@@ -1108,8 +1108,8 @@ class _PreviewAccountCard extends StatelessWidget {
   }
 }
 
-class _StatGrid extends StatelessWidget {
-  const _StatGrid({required this.controller});
+class AccountStatGrid extends StatelessWidget {
+  const AccountStatGrid({super.key, required this.controller});
 
   final AppController controller;
 

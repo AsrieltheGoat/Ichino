@@ -61,6 +61,7 @@ final _eraSymbols = <IconData, IconData>{
   Icons.cloud_outlined: Symbols.cloud_rounded,
   Icons.code_rounded: Symbols.code_rounded,
   Icons.colorize_rounded: Symbols.colorize_rounded,
+  Icons.commit_rounded: Symbols.commit_rounded,
   Icons.confirmation_number_outlined: Symbols.confirmation_number_rounded,
   Icons.confirmation_number_rounded: Symbols.confirmation_number_rounded,
   Icons.content_paste_go_rounded: Symbols.content_paste_go_rounded,

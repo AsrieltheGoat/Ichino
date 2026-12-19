@@ -174,6 +174,8 @@ class AboutPage extends StatelessWidget {
 class _AboutHero extends StatelessWidget {
   const _AboutHero();
 
+  static final _commit = rootBundle.loadString('assets/commit.txt');
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -252,15 +254,22 @@ class _AboutHero extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                const Wrap(
+                Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: <Widget>[
-                    _HeroBadge(
+                    const _HeroBadge(
                       icon: Icons.sell_rounded,
                       label: '版本 ${AboutPage.appVersion}',
                     ),
-                    _HeroBadge(
+                    FutureBuilder<String>(
+                      future: _commit,
+                      builder: (context, snapshot) => _HeroBadge(
+                        icon: Icons.commit_rounded,
+                        label: 'Commit ${snapshot.data ?? '—'}',
+                      ),
+                    ),
+                    const _HeroBadge(
                       icon: Icons.code_rounded,
                       label: AboutPage.gplVersion,
                     ),

@@ -8,6 +8,7 @@ import '../widgets/google_era.dart';
 import 'about_page.dart';
 import 'collections_page.dart';
 import 'dashboard_page.dart';
+import 'data_query_page.dart';
 import 'entertainment_page.dart';
 import 'opt_page.dart';
 import 'partners_page.dart';
@@ -58,6 +59,8 @@ class _HomeShellState extends State<HomeShell> {
         return SongsPage(controller: controller);
       case IchinoNav.stats:
         return StatsPage(controller: controller);
+      case IchinoNav.dataQuery:
+        return DataQueryPage(controller: controller);
       case IchinoNav.entertainment:
         return EntertainmentPage(controller: controller);
       case IchinoNav.opt:
