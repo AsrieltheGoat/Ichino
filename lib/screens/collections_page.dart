@@ -61,10 +61,11 @@ class _CollectionsPageState extends State<CollectionsPage> {
       await showErrorSnack(context, 'mapping 尚未加载完成', controller);
       return;
     }
-    final allItems = mapping.collectionFor(_kind);
-    final snapshot = controller.snapshot;
-    final items = allItems
-        .where((item) => !(snapshot?.ownsItem(_kind, item.id) ?? false))
+    final ownedIds =
+        controller.snapshot?.ownedItemIds(_kind).toSet() ?? const <int>{};
+    final items = mapping
+        .collectionFor(_kind)
+        .where((item) => !ownedIds.contains(item.id))
         .toList();
     if (items.isEmpty) {
       await showErrorSnack(context, '当前分类的收藏品已全部拥有，没有可发放的条目', controller);

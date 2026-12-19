@@ -17,16 +17,17 @@ Future<T?> showSearchPicker<T>(
   String? Function(T)? badgeOf,
   String hintText = '搜索名称、ID 或分类…',
   String emptyText = '没有匹配项',
-}) async {
-  final searchController = TextEditingController();
-  final result = await showModalBottomSheet<T>(
+}) {
+  final searchKey = GlobalKey<FormFieldState<String>>();
+  var searchText = '';
+  return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (sheetContext) {
       return StatefulBuilder(
         builder: (context, setSheetState) {
-          final query = searchController.text.trim().toLowerCase();
+          final query = searchText.trim().toLowerCase();
           final filtered = query.isEmpty
               ? items
               : items.where((item) {
@@ -73,21 +74,20 @@ Future<T?> showSearchPicker<T>(
                       ],
                     ),
                     const SizedBox(height: 14),
-                    TextField(
-                      controller: searchController,
+                    TextFormField(
+                      key: searchKey,
                       autofocus: false,
-                      onChanged: (_) => setSheetState(() {}),
+                      onChanged: (value) =>
+                          setSheetState(() => searchText = value),
                       decoration: InputDecoration(
                         hintText: hintText,
                         prefixIcon: const IchinoIcon(Icons.search_rounded),
-                        suffixIcon: searchController.text.isEmpty
+                        suffixIcon: searchText.isEmpty
                             ? null
                             : IconButton(
                                 tooltip: '清空',
-                                onPressed: () {
-                                  searchController.clear();
-                                  setSheetState(() {});
-                                },
+                                onPressed: () =>
+                                    searchKey.currentState?.reset(),
                                 icon: const IchinoIcon(Icons.clear_rounded),
                               ),
                       ),
@@ -215,8 +215,6 @@ Future<T?> showSearchPicker<T>(
       );
     },
   );
-  searchController.dispose();
-  return result;
 }
 
 Future<void> showLogSheet(BuildContext context, AppController controller) {

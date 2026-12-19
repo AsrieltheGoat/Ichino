@@ -69,11 +69,17 @@ class AccountSnapshot {
       .where((item) => (item['itemKind'] as num?)?.toInt() == kind)
       .toList();
 
-  bool ownsItem(int kind, int itemId) => itemsOfKind(kind).any(
-    (item) =>
-        (item['itemId'] as num?)?.toInt() == itemId &&
-        ((item['stock'] as num?)?.toInt() ?? 0) > 0,
-  );
+  Iterable<int> ownedItemIds(int kind) sync* {
+    for (final item in itemsOfKind(kind)) {
+      final id = item['itemId'];
+      final stock = item['stock'];
+      if (id is num && stock is num && stock.toInt() > 0) {
+        yield id.toInt();
+      }
+    }
+  }
+
+  bool ownsItem(int kind, int itemId) => ownedItemIds(kind).contains(itemId);
 
   List<Map<String, dynamic>> get ticketItems => itemsOfKind(12);
 
