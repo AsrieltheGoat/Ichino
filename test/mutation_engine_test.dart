@@ -202,18 +202,16 @@ void main() {
     );
   });
 
-  test('sendGiftSongs writes ItemKind 4 and fallback Music unlock rows', () {
+  test('sendGiftSongs writes ItemKind 4 with encoded present ids', () {
     final userAll = baseUserAll();
     expect(MutationEngine.giftSongPresentId(11911), 5011911);
     expect(MutationEngine.sendGiftSongs(userAll, <int>[11911, 1234]), isEmpty);
     final items = MutationEngine.ensureItemList(userAll);
-    final presents = items.where((item) => item['itemKind'] == 4).toList();
-    final unlocks = items.where((item) => item['itemKind'] == 5).toList();
-    expect(presents.map((item) => item['itemId']).toSet(), <int>{
+    expect(items.map((item) => item['itemKind']).toSet(), <int>{4});
+    expect(items.map((item) => item['itemId']).toSet(), <int>{
       5011911,
       5001234,
     });
-    expect(unlocks.map((item) => item['itemId']).toSet(), <int>{11911, 1234});
     expect(items.every((item) => item['stock'] == 1), isTrue);
     expect(items.every((item) => item['isValid'] == true), isTrue);
     expect(MutationEngine.sendGiftSongs(userAll, <int>[]), isNotEmpty);

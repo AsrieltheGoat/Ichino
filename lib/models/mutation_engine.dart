@@ -273,10 +273,6 @@ class MutationEngine {
       musicPresentType * presentKindConvert + musicId;
 
   /// 把歌曲以 ItemKind 4 的“礼物歌曲”形式加入 userItemList。
-  ///
-  /// 同时补一条 ItemKind 5（Music）的基础解锁条目：部分服务端会把 itemKind 4
-  /// 的 PresentID 解码成实际道具类型（5 → Music）后只写 Kind5 解锁表，
-  /// 只写 Present 条目不会稳定进入 MusicUnlockList。
   static String sendGiftSongs(
     Map<String, dynamic> userAll,
     Iterable<int> musicIds,
@@ -286,20 +282,13 @@ class MutationEngine {
     for (final id in ids) {
       if (id <= 0) return '歌曲 ID 需为正整数';
       if (id >= presentKindConvert) return '歌曲 ID 超出礼物编码范围';
-      final presentError = addItemQuantity(
+      final error = addItemQuantity(
         userAll,
         kind: presentKind,
         itemId: giftSongPresentId(id),
         quantity: 1,
       );
-      if (presentError.isNotEmpty) return presentError;
-      final unlockError = addItemQuantity(
-        userAll,
-        kind: musicPresentType,
-        itemId: id,
-        quantity: 1,
-      );
-      if (unlockError.isNotEmpty) return unlockError;
+      if (error.isNotEmpty) return error;
     }
     return '';
   }

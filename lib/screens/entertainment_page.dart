@@ -134,7 +134,7 @@ class _EntertainmentPageState extends State<EntertainmentPage> {
               ),
               const SizedBox(height: 10),
               Text(
-                '会写入 ItemKind 4（Present）条目（itemId = 5,000,000 + 歌曲 ID），并同步写入 Music 基础解锁。',
+                '会写入 ItemKind 4（Present）的 userItemList 条目，itemId = 5,000,000 + 歌曲 ID。',
                 style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
               ),
             ],
