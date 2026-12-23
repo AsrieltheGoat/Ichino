@@ -3,7 +3,7 @@ import 'package:material_symbols_icons/symbols.dart';
 
 import '../theme/ichino_theme.dart';
 
-/// 共享页面沿用原有的 IconData，切换主题时只替换字形。
+/// Shared pages keep the original IconData. Only the glyph changes with the theme.
 class IchinoIcon extends StatelessWidget {
   const IchinoIcon(
     this.icon, {
@@ -34,7 +34,7 @@ class IchinoIcon extends StatelessWidget {
   }
 }
 
-// 直接引用常量，发布构建可以裁剪未使用的字体字形。
+// Direct constant references let release builds remove unused glyphs.
 final _eraSymbols = <IconData, IconData>{
   Icons.account_circle_rounded: Symbols.account_circle_rounded,
   Icons.account_tree_rounded: Symbols.account_tree_rounded,

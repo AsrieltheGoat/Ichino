@@ -104,12 +104,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text('二维码解析内容'), findsOneWidget);
+    expect(find.text('QR code data'), findsOneWidget);
     expect(find.byType(Checkbox), findsOneWidget);
-    expect(find.text('Preview 模式'), findsOneWidget);
+    expect(find.text('Preview mode'), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, '登录'))
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Log in'))
           .onPressed,
       isNull,
     );
@@ -118,16 +118,16 @@ void main() {
     await tester.pump();
     expect(
       tester
-          .widget<FilledButton>(find.widgetWithText(FilledButton, '登录'))
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Log in'))
           .onPressed,
       isNotNull,
     );
 
-    await tester.tap(find.text('Preview 模式'));
+    await tester.tap(find.text('Preview mode'));
     await tester.pump();
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
 
-    await tester.tap(find.widgetWithText(FilledButton, '登录'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
     await tester.pumpAndSettle();
 
     expect(request, isNotNull);
@@ -161,21 +161,21 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 650));
 
-      await tester.tap(find.widgetWithText(FilledButton, '登录'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.text('二维码解析内容'), findsOneWidget);
-      expect(find.text('Preview 模式'), findsOneWidget);
+      expect(find.text('QR code data'), findsOneWidget);
+      expect(find.text('Preview mode'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), _qr);
       await tester.pump();
-      await tester.tap(find.text('Preview 模式'));
+      await tester.tap(find.text('Preview mode'));
       await tester.pump();
       await tester.tap(
         find.descendant(
           of: find.byType(AlertDialog),
-          matching: find.widgetWithText(FilledButton, '登录'),
+          matching: find.widgetWithText(FilledButton, 'Log in'),
         ),
       );
       await tester.pump();
@@ -184,19 +184,19 @@ void main() {
       expect(controller.isPreviewOnly, isTrue);
       expect(controller.isLoggedIn, isFalse);
       expect(game.calls, <String>['GetUserPreviewApi']);
-      expect(find.text('Preview 账号概要'), findsOneWidget);
-      expect(find.text('Preview 模式已加载。'), findsOneWidget);
-      expect(find.text('退出预览'), findsOneWidget);
-      expect(find.text('登录游戏服务器'), findsOneWidget);
+      expect(find.text('Account preview'), findsOneWidget);
+      expect(find.text('Preview loaded.'), findsOneWidget);
+      expect(find.text('Exit preview'), findsOneWidget);
+      expect(find.text('Log in to game server'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(FilledButton, '登录游戏服务器'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Log in to game server'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(controller.isLoggedIn, isTrue);
       expect(game.calls, <String>['GetUserPreviewApi', 'UserLoginApi']);
-      expect(find.text('Preview 账号概要'), findsNothing);
-      expect(find.text('正在同步账号数据，写入冷却中。'), findsOneWidget);
+      expect(find.text('Account preview'), findsNothing);
+      expect(find.text('Syncing account data. Write cooldown active.'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();
@@ -230,10 +230,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 650));
 
-    expect(find.text('Preview 账号概要'), findsOneWidget);
-    expect(find.text('Preview 模式已加载。'), findsOneWidget);
-    expect(find.text('退出预览'), findsOneWidget);
-    expect(find.text('登录游戏服务器'), findsOneWidget);
+    expect(find.text('Account preview'), findsOneWidget);
+    expect(find.text('Preview loaded.'), findsOneWidget);
+    expect(find.text('Exit preview'), findsOneWidget);
+    expect(find.text('Log in to game server'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());

@@ -14,17 +14,17 @@ class IchinoNav {
   static const int about = 10;
 
   static const List<String> labels = <String>[
-    '总览',
-    '收藏品',
-    '票据',
-    '旅行伙伴',
-    '歌曲解锁',
-    'Rating & 成绩',
-    '数据查询',
-    '娱乐功能',
-    'OPT 工坊',
-    '设置',
-    '关于',
+    'Overview',
+    'Collectibles',
+    'Tickets',
+    'Travel Partners',
+    'Unlock Songs',
+    'Rating & Scores',
+    'Song Search',
+    'Extras',
+    'OPT Workshop',
+    'Settings',
+    'About',
   ];
 
   static const List<IconData> icons = <IconData>[

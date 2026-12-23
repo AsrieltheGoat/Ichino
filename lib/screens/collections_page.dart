@@ -37,15 +37,15 @@ class _CollectionsPageState extends State<CollectionsPage> {
     if (label != null && label.isNotEmpty) return label;
     switch (kind) {
       case 2:
-        return '称号';
+        return 'Title';
       case 3:
-        return '头像';
+        return 'Icon';
       case 1:
-        return '姓名框';
+        return 'Nameplate';
       case 11:
-        return '背景';
+        return 'Background';
       default:
-        return '收藏品';
+        return 'Collectibles';
     }
   }
 
@@ -58,7 +58,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
   Future<void> _pickItem() async {
     final mapping = controller.mapping;
     if (mapping == null) {
-      await showErrorSnack(context, 'mapping 尚未加载完成', controller);
+      await showErrorSnack(context, 'Mapping is still loading', controller);
       return;
     }
     final ownedIds =
@@ -68,19 +68,19 @@ class _CollectionsPageState extends State<CollectionsPage> {
         .where((item) => !ownedIds.contains(item.id))
         .toList();
     if (items.isEmpty) {
-      await showErrorSnack(context, '当前分类的收藏品已全部拥有，没有可发放的条目', controller);
+      await showErrorSnack(context, 'You already own every collectible in this category', controller);
       return;
     }
     final picked = await showSearchPicker<CollectionItem>(
       context,
-      title: '选择${_kindLabel(_kind)}',
+      title: 'Select: ${_kindLabel(_kind)}',
       items: items,
       labelOf: (item) => item.name,
       subtitleOf: (item) =>
-          'ID #${item.id} · 分类 ${item.genre.isEmpty ? '—' : item.genre}',
+          'ID #${item.id} · Category: ${item.genre.isEmpty ? '—' : item.genre}',
       searchTextOf: (item) => '${item.id} ${item.name} ${item.genre}',
       badgeOf: (item) => '#${item.id}',
-      hintText: '搜索名称、ID 或分类…',
+      hintText: 'Search by name, ID or category…',
     );
     if (picked != null && mounted) {
       setState(() {
@@ -98,7 +98,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
     if (custom.isNotEmpty) {
       final parsed = int.tryParse(custom);
       if (parsed == null || parsed <= 0) {
-        await showErrorSnack(context, '自定义 ID 需为正整数', controller);
+        await showErrorSnack(context, 'Custom ID must be a positive integer', controller);
         return;
       }
       itemId = parsed;
@@ -107,7 +107,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
     } else {
       await showErrorSnack(
         context,
-        '请先从 mapping 选择一个收藏品，或填写自定义 ID',
+        'Select a collectible from the mapping or enter a custom ID',
         controller,
       );
       return;
@@ -171,14 +171,14 @@ class _CollectionsPageState extends State<CollectionsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('发放收藏品', style: theme.textTheme.titleLarge),
+                    Text('Grant collectible', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 20),
-          Text('收藏品分类', style: theme.textTheme.labelMedium),
+          Text('Collectible category', style: theme.textTheme.labelMedium),
           const SizedBox(height: 10),
           Wrap(
             spacing: 8,
@@ -219,7 +219,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '尚未选择${_kindLabel(_kind)}',
+                          '${_kindLabel(_kind)}: none selected',
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
@@ -252,7 +252,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${_kindLabel(_kind)} · 分类 ${selected.genre.isEmpty ? '—' : selected.genre}',
+                              '${_kindLabel(_kind)} · Category: ${selected.genre.isEmpty ? '—' : selected.genre}',
                               style: theme.textTheme.bodySmall,
                             ),
                           ],
@@ -269,7 +269,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
               OutlinedButton.icon(
                 onPressed: _pickItem,
                 icon: const IchinoIcon(Icons.travel_explore_rounded, size: 18),
-                label: Text('从 mapping 选择${_kindLabel(_kind)}'),
+                label: Text('Browse mapping: ${_kindLabel(_kind)}'),
               ),
               if (_selected != null || _customId.text.isNotEmpty)
                 TextButton.icon(
@@ -278,7 +278,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
                     _customId.clear();
                   }),
                   icon: const IchinoIcon(Icons.clear_rounded, size: 18),
-                  label: const Text('清空选择'),
+                  label: const Text('Clear selection'),
                 ),
             ],
           ),
@@ -297,17 +297,17 @@ class _CollectionsPageState extends State<CollectionsPage> {
               }
             },
             decoration: const InputDecoration(
-              labelText: '自定义 ID（可留空）',
-              helperText: '填写后优先使用此 ID',
+              labelText: 'Custom ID (optional)',
+              helperText: 'Overrides the selection above',
             ),
           ),
           const SizedBox(height: 18),
           ResponsiveActionRow(
-            first: QuantityStepper(controller: _quantity, label: '发放数量'),
+            first: QuantityStepper(controller: _quantity, label: 'Quantity to grant'),
             action: FilledButton.icon(
               onPressed: canIssue ? _send : null,
               icon: const IchinoIcon(Icons.auto_awesome_rounded, size: 18),
-              label: Text(controller.busyWrite ? '写入中…' : '发送'),
+              label: Text(controller.busyWrite ? 'Writing…' : 'Send'),
             ),
           ),
         ],
@@ -335,13 +335,13 @@ class _CollectionsPageState extends State<CollectionsPage> {
                     color: scheme.secondary,
                   ),
                   const SizedBox(width: 8),
-                  Text('账号内已持有', style: theme.textTheme.titleMedium),
+                  Text('Already owned', style: theme.textTheme.titleMedium),
                 ],
               ),
               const SizedBox(height: 14),
               if (snapshot == null)
                 Text(
-                  '同步账号数据后显示已持有数量。',
+                  'Sync account data to see how many you own.',
                   style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
                 )
               else
@@ -357,7 +357,7 @@ class _CollectionsPageState extends State<CollectionsPage> {
                           ),
                         ),
                         Text(
-                          '${_ownedCount(kind)} 件',
+                          'Owned: ${_ownedCount(kind)}',
                           style: theme.textTheme.titleSmall,
                         ),
                       ],

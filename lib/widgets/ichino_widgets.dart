@@ -219,7 +219,7 @@ class IconBadge extends StatelessWidget {
   }
 }
 
-/// 跟随界面风格切换 Material Switch 与 MiuiX Switch。
+/// Switch between Material and MiuiX switches based on the interface style.
 class IchinoSwitch extends StatelessWidget {
   const IchinoSwitch({super.key, required this.value, required this.onChanged});
 
@@ -396,7 +396,7 @@ Future<bool> showIchinoConfirm(
   BuildContext context, {
   required String title,
   required String body,
-  String confirmLabel = '确认发送',
+  String confirmLabel = 'Confirm and send',
   bool destructive = false,
 }) async {
   final scheme = Theme.of(context).colorScheme;
@@ -417,7 +417,7 @@ Future<bool> showIchinoConfirm(
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             style: destructive

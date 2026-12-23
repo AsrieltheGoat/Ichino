@@ -24,11 +24,11 @@ void main() {
     await tester.pumpWidget(IchinoApp(controller: app));
     await _settle(tester);
 
-    await tester.tap(find.text('娱乐功能').first);
+    await tester.tap(find.text('Extras').first);
     await _settle(tester);
-    await tester.tap(find.textContaining('选择歌曲').first);
+    await tester.tap(find.textContaining('Choose songs').first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('本版本更新歌曲(Circle)'), findsOneWidget);
+    expect(find.textContaining('New in Circle'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());

@@ -126,7 +126,7 @@ void main() {
       expect(partner.name, 'リズ');
       expect(partner.genre, 'ALL');
 
-      expect(mapping.collectionLabels[2], '称号');
+      expect(mapping.collectionLabels[2], 'Title');
       expect(mapping.collectionFor(2).single.id, 559999);
       expect(mapping.collectionFor(2).single.name, '测试称号');
       expect(mapping.collectionFor(3).single.name, '测试头像');
@@ -141,7 +141,7 @@ void main() {
       expect(type.id, 99);
       expect(type.key, '测试分类');
       expect(type.twoLine, '分类');
-      expect(describeOptMapping(mapping), contains('歌曲 1 首'));
+      expect(describeOptMapping(mapping), contains('Songs: 1'));
     },
   );
 
@@ -184,7 +184,7 @@ void main() {
           CollectionItem(id: 999999, name: '导入称号', genre: '测试', kind: 2),
         ],
       },
-      collectionLabels: const <int, String>{2: '称号'},
+      collectionLabels: const <int, String>{2: 'Title'},
       partners: const <PartnerInfo>[],
       tickets: const <TicketInfo>[],
       songs: const <SongInfo>[
@@ -282,7 +282,7 @@ void main() {
 
       expect(await controller.importOptMapping(incoming), isTrue);
       expect(controller.mapping?.songById(999997)?.name, '导入曲目');
-      expect(controller.logs.first.title, 'Ichino Mapping 已更新');
+      expect(controller.logs.first.title, 'Ichino Mapping updated');
     },
   );
 }

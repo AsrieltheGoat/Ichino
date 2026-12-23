@@ -48,7 +48,7 @@ class SongPickerMatcher {
   }
 }
 
-/// 全局统一的歌曲选择器列表。
+/// Shared song picker list.
 class SongPickerPanel extends StatefulWidget {
   const SongPickerPanel({
     super.key,
@@ -117,14 +117,14 @@ class _SongPickerPanelState extends State<SongPickerPanel> {
         .where(SongPickerMatcher.isCurrentVersionSong)
         .length;
     final filters = <(SongListFilter, String)>[
-      (SongListFilter.all, '全部 ${songs.length}'),
+      (SongListFilter.all, 'All ${songs.length}'),
       (
         SongListFilter.hidden,
-        '隐藏 / 条件曲 ${songs.where((s) => s.lockType != 0).length}',
+        'Hidden / conditional ${songs.where((s) => s.lockType != 0).length}',
       ),
-      (SongListFilter.currentVersion, '本版本更新歌曲(Circle) $currentVersionCount'),
+      (SongListFilter.currentVersion, 'New in Circle $currentVersionCount'),
       if (widget.showSelectedFilter)
-        (SongListFilter.selected, '已选 ${widget.selected.length}'),
+        (SongListFilter.selected, 'Selected ${widget.selected.length}'),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,12 +133,12 @@ class _SongPickerPanelState extends State<SongPickerPanel> {
           controller: _search,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: '搜索曲名、别名、ID、艺术家、分类、版本…',
+            hintText: 'Search by title, alias, ID, artist, category or version…',
             prefixIcon: const IchinoIcon(Icons.search_rounded),
             suffixIcon: _search.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: '清空搜索',
+                    tooltip: 'Clear search',
                     onPressed: () {
                       _search.clear();
                       setState(() {});
@@ -166,7 +166,7 @@ class _SongPickerPanelState extends State<SongPickerPanel> {
           children: <Widget>[
             Expanded(
               child: Text(
-                '${filtered.length} 首匹配 · 已选 ${widget.selected.length} 首',
+                'Matches: ${filtered.length} · Selected: ${widget.selected.length}',
                 style: theme.textTheme.labelMedium,
               ),
             ),
@@ -178,13 +178,13 @@ class _SongPickerPanelState extends State<SongPickerPanel> {
                         ...widget.selected,
                         ...filtered.map((song) => song.id),
                       }),
-                child: const Text('勾选当前筛选'),
+                child: const Text('Select all matches'),
               ),
               TextButton(
                 onPressed: widget.selected.isEmpty
                     ? null
                     : () => widget.onSelectedChanged(<int>{}),
-                child: const Text('清空已选'),
+                child: const Text('Clear selection'),
               ),
             ],
           ],
@@ -200,7 +200,7 @@ class _SongPickerPanelState extends State<SongPickerPanel> {
           child: mapping == null
               ? Center(
                   child: Text(
-                    'mapping 加载中…',
+                    'Loading mapping…',
                     style: theme.textTheme.bodyMedium,
                   ),
                 )
@@ -215,7 +215,7 @@ class _SongPickerPanelState extends State<SongPickerPanel> {
                         color: scheme.outline,
                       ),
                       const SizedBox(height: 8),
-                      Text('没有匹配的歌曲', style: theme.textTheme.titleMedium),
+                      Text('No matching songs', style: theme.textTheme.titleMedium),
                     ],
                   ),
                 )
@@ -287,7 +287,7 @@ class _SongPickerPanelState extends State<SongPickerPanel> {
                               ),
                               if (song.lockType != 0)
                                 PillTag(
-                                  label: '条件曲',
+                                  label: 'Conditional',
                                   foreground: scheme.onTertiaryContainer,
                                   background: scheme.tertiaryContainer,
                                 ),
@@ -354,7 +354,7 @@ Future<List<int>?> showSongPicker(
                           ),
                         ),
                         IconButton(
-                          tooltip: '关闭',
+                          tooltip: 'Close',
                           onPressed: () => Navigator.of(sheetContext).pop(),
                           icon: const IchinoIcon(Icons.close_rounded),
                         ),
@@ -397,7 +397,7 @@ Future<List<int>?> showSongPicker(
                               : () =>
                                     Navigator.of(sheetContext)
                                         .pop(selected.toList()),
-                          child: Text('使用已选 ${selected.length} 首'),
+                          child: Text('Use selection (${selected.length})'),
                         ),
                       ),
                     ],

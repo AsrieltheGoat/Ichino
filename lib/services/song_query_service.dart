@@ -19,7 +19,7 @@ class SongQueryService {
   Future<List<QuerySong>>? _songs;
   Future<ChartFits>? _fits;
 
-  // 同一次运行中复用曲库和统计请求，避免切换页面或输入搜索词时重新下载。
+  // Reuse library and statistics requests across searches and page changes during this run.
   Future<List<QuerySong>> get songs => _songs ??= _fetch(_songList, parseSongs);
   Future<ChartFits> get fits => _fits ??= _fetch(_chartStats, parseFits);
 
@@ -59,7 +59,7 @@ class SongQueryService {
         );
       }
     }
-    if (songs.isEmpty) throw const FormatException('曲库数据为空');
+    if (songs.isEmpty) throw const FormatException('Song library is empty');
     return songs;
   }
 
@@ -69,7 +69,7 @@ class SongQueryService {
     for (final type in ['standard', 'dx', 'utage']) {
       final entries = difficulties[type];
       if (entries is! List) continue;
-      // 落雪共用曲目 ID，水鱼的 DX 谱面使用机台 ID，宴会场已有独立 ID。
+      // LXNS shares song IDs. Diving-Fish uses cabinet IDs for DX charts. Utage has separate IDs.
       final songId = type == 'dx' && id < 10000 ? id + 10000 : id;
       for (final entry in entries.whereType<Map>()) {
         final difficulty = int.tryParse('${entry['difficulty']}');
@@ -106,7 +106,7 @@ class SongQueryService {
         }
       }
     }
-    if (fits.isEmpty) throw const FormatException('拟合定数数据为空');
+    if (fits.isEmpty) throw const FormatException('No fitted constants available');
     return fits;
   }
 }

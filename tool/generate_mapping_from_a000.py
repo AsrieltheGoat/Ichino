@@ -60,7 +60,7 @@ def collect(folder_name):
 
 
 collections = {}
-labels = {"title": (2, "称号"), "icon": (3, "头像"), "plate": (1, "姓名框"), "frame": (11, "背景")}
+labels = {"title": (2, "Title"), "icon": (3, "Icon"), "plate": (1, "Nameplate"), "frame": (11, "Background")}
 for folder, (kind, label) in labels.items():
     found = collect(folder)
     items = [found[k] for k in sorted(found)]

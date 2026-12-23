@@ -21,14 +21,14 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   static const List<(String, Color)> _themePresets = <(String, Color)>[
-    ('蓝色', Color(0xFF1F4BFF)),
-    ('青色', Color(0xFF0097A7)),
-    ('绿色', Color(0xFF19A974)),
-    ('紫色', Color(0xFF7C4DFF)),
-    ('玫红', Color(0xFFE91E63)),
-    ('橙色', Color(0xFFFF6D00)),
-    ('金色', Color(0xFFC79A00)),
-    ('灰色', Color(0xFF546E7A)),
+    ('Blue', Color(0xFF1F4BFF)),
+    ('Cyan', Color(0xFF0097A7)),
+    ('Green', Color(0xFF19A974)),
+    ('Purple', Color(0xFF7C4DFF)),
+    ('Rose', Color(0xFFE91E63)),
+    ('Orange', Color(0xFFFF6D00)),
+    ('Gold', Color(0xFFC79A00)),
+    ('Gray', Color(0xFF546E7A)),
   ];
 
   final Map<String, TextEditingController> _edit =
@@ -182,21 +182,21 @@ class _SettingsPageState extends State<SettingsPage> {
       );
       return;
     }
-    final region = result.regionName.isEmpty ? '（未返回）' : result.regionName;
-    final place = result.placeName.isEmpty ? '（未返回）' : result.placeName;
+    final region = result.regionName.isEmpty ? '(not returned)' : result.regionName;
+    final place = result.placeName.isEmpty ? '(not returned)' : result.placeName;
     final confirmed = await showIchinoConfirm(
       context,
-      title: '使用 PowerOn 返回的内容作为新配置？',
+      title: 'Use the settings returned by PowerOn?',
       body:
-          '地区：$region\n'
-          '店铺：$place\n\n'
-          '确认后会更新地区、店铺、clientId 与 token；服务器地址保持不变。',
-      confirmLabel: '使用返回数据',
+          'Region: $region\n'
+          'Arcade: $place\n\n'
+          'This updates the region, arcade, clientId and token. The server address stays the same.',
+      confirmLabel: 'Use these settings',
     );
     if (!mounted) return;
     if (!confirmed) {
       _reload();
-      showIchinoSnack(context, '已保留当前配置');
+      showIchinoSnack(context, 'Kept current settings');
       return;
     }
     final applied = await controller.applyPowerOnResult(result);
@@ -204,7 +204,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _reload();
     showIchinoSnack(
       context,
-      applied ? '已应用 PowerOn 返回配置' : controller.logs.first.message,
+      applied ? 'Applied PowerOn settings' : controller.logs.first.message,
       error: !applied,
     );
   }
@@ -216,14 +216,14 @@ class _SettingsPageState extends State<SettingsPage> {
     await controller.updateConfig(_collect());
     if (!mounted) return;
     if (!controller.config.hasConnectionInfo) {
-      showIchinoSnack(context, '当前没有可导出的连接配置', error: true);
+      showIchinoSnack(context, 'No connection settings to export', error: true);
       return;
     }
     await Clipboard.setData(
       ClipboardData(text: controller.config.toLegacyBase64()),
     );
     if (!mounted) return;
-    showIchinoSnack(context, '配置已复制到剪贴板（Base64）');
+    showIchinoSnack(context, 'Copied settings to clipboard (Base64)');
   }
 
   Future<void> _importLegacyConfig() async {
@@ -234,14 +234,14 @@ class _SettingsPageState extends State<SettingsPage> {
     final text = data?.text;
     if (!mounted) return;
     if (text == null || text.trim().isEmpty) {
-      showIchinoSnack(context, '剪贴板为空，请先复制导出的配置', error: true);
+      showIchinoSnack(context, 'Clipboard is empty. Copy the exported settings first.', error: true);
       return;
     }
     final ok = await controller.importConfigText(text);
     if (!mounted) return;
     if (ok) {
       _reload();
-      showIchinoSnack(context, '配置已导入');
+      showIchinoSnack(context, 'Settings imported');
     } else {
       showIchinoSnack(context, controller.logs.first.message, error: true);
     }
@@ -254,29 +254,29 @@ class _SettingsPageState extends State<SettingsPage> {
     final themePreviewColor = monetSelected
         ? (_monetAccent ?? IchinoTheme.defaultSeed)
         : IchinoTheme.colorFromHex(_themeColor);
-    final themeColorLabel = monetSelected ? '跟随系统' : _themeColor;
+    final themeColorLabel = monetSelected ? 'System' : _themeColor;
     return PageFrame(
       children: <Widget>[
         _section(
           context,
           icon: Icons.hub_rounded,
-          title: '服务器与传输加密',
+          title: 'Server and transport encryption',
           children: <Widget>[
             _field(
               'server',
-              '服务器端点（Base URL）',
-              helper: '示例：http://127.0.0.1:8080/Maimai2Servlet/',
+              'Server endpoint (base URL)',
+              helper: 'Example: http://127.0.0.1:8080/Maimai2Servlet/',
             ),
             _field(
               'aesKey',
-              'AES Key（UTF-8，需 32 字节）',
+              'AES key (UTF-8, 32 bytes)',
               secret: true,
               obscure: _obscureKey,
               onToggle: () => setState(() => _obscureKey = !_obscureKey),
             ),
             _field(
               'aesIv',
-              'AES IV（UTF-8，需 16 字节）',
+              'AES IV (UTF-8, 16 bytes)',
               secret: true,
               obscure: _obscureIv,
               onToggle: () => setState(() => _obscureIv = !_obscureIv),
@@ -289,7 +289,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _section(
           context,
           icon: Icons.badge_rounded,
-          title: '机台与地区',
+          title: 'Cabinet and region',
           children: <Widget>[
             _field('regionId', 'regionId', keyboard: TextInputType.number),
             _field('regionName', 'regionName'),
@@ -301,9 +301,9 @@ class _SettingsPageState extends State<SettingsPage> {
         _section(
           context,
           icon: Icons.rocket_launch_rounded,
-          title: 'PowerOn 地区信息',
+          title: 'PowerOn region details',
           children: <Widget>[
-            _field('poUrl', 'PowerOn 端点'),
+            _field('poUrl', 'PowerOn endpoint'),
             _field('poGame', 'title_id'),
             _field('poVer', 'title_ver'),
             _field('poKeyChipId', 'KeyChipID'),
@@ -322,7 +322,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       )
                     : const IchinoIcon(Icons.rocket_launch_rounded, size: 18),
                 label: Text(
-                  controller.busyPowerOn ? 'PowerOn 请求中…' : '获取 PowerOn',
+                  controller.busyPowerOn ? 'Requesting PowerOn data…' : 'Fetch PowerOn data',
                 ),
               ),
             ),
@@ -332,12 +332,12 @@ class _SettingsPageState extends State<SettingsPage> {
         _section(
           context,
           icon: Icons.palette_rounded,
-          title: '外观',
+          title: 'Appearance',
           children: <Widget>[
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('界面风格', style: theme.textTheme.labelMedium),
+                Text('Interface style', style: theme.textTheme.labelMedium),
                 const SizedBox(height: 8),
                 Wrap(
                   key: _stylePickerKey,
@@ -353,15 +353,15 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Text('主题模式', style: theme.textTheme.labelMedium),
+                Text('Theme mode', style: theme.textTheme.labelMedium),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   children: <Widget>[
-                    _themeChip('跟随系统', 'system', Icons.brightness_auto_rounded),
-                    _themeChip('浅色', 'light', Icons.light_mode_rounded),
-                    _themeChip('深色', 'dark', Icons.dark_mode_rounded),
+                    _themeChip('System', 'system', Icons.brightness_auto_rounded),
+                    _themeChip('Light', 'light', Icons.light_mode_rounded),
+                    _themeChip('Dark', 'dark', Icons.dark_mode_rounded),
                   ],
                 ),
               ],
@@ -371,7 +371,7 @@ class _SettingsPageState extends State<SettingsPage> {
               children: <Widget>[
                 Row(
                   children: <Widget>[
-                    Text('主题色', style: theme.textTheme.labelMedium),
+                    Text('Theme color', style: theme.textTheme.labelMedium),
                     const SizedBox(width: 10),
                     IchinoIcon(
                       Icons.circle,
@@ -397,7 +397,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       onPressed: _pickCustomThemeColor,
                       icon: const IchinoIcon(Icons.colorize_rounded, size: 16),
-                      label: const Text('自定义'),
+                      label: const Text('Custom'),
                     ),
                   ],
                 ),
@@ -413,7 +413,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           size: 16,
                           color: _monetAccent,
                         ),
-                        label: const Text('跟随系统配色'),
+                        label: const Text('Use system colors'),
                         selected: monetSelected,
                         onSelected: (_) => _applySystemThemeColor(),
                       ),
@@ -424,7 +424,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '主题色同时用于 Google Era 与 MiuiX。',
+                  'The theme color applies to both Google Era and MiuiX.',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -441,7 +441,7 @@ class _SettingsPageState extends State<SettingsPage> {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 700),
               child: Text(
-                '连接指纹变化时，Ichino 会结束本机会话并要求重新登录；不会自动发送退出请求。',
+                'Changing connection details ends the local session and requires a new login. Ichino will not send a logout request automatically.',
                 style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
               ),
             ),
@@ -457,14 +457,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     Icons.content_paste_go_rounded,
                     size: 18,
                   ),
-                  label: const Text('导入配置'),
+                  label: const Text('Import settings'),
                 ),
                 OutlinedButton.icon(
                   onPressed: controller.busyLogin || controller.busyLogout
                       ? null
                       : _exportLegacyConfig,
                   icon: const IchinoIcon(Icons.upload_rounded, size: 18),
-                  label: const Text('导出配置'),
+                  label: const Text('Export settings'),
                 ),
               ],
             ),
@@ -483,7 +483,7 @@ class _SettingsPageState extends State<SettingsPage> {
     _autoSavePending = false;
     await controller.updateConfig(_collect());
 
-    // 侧栏宽度变化时，上方的表单可能从双列变成单列。
+    // Changing the sidebar width may collapse the form above from two columns to one.
     await WidgetsBinding.instance.endOfFrame;
     final picker = _stylePickerKey.currentContext;
     if (picker != null && picker.mounted) {
@@ -552,7 +552,7 @@ class _SettingsPageState extends State<SettingsPage> {
             final theme = Theme.of(context);
             final color = draft;
             return AlertDialog(
-              title: const Text('自定义主题色'),
+              title: const Text('Custom theme color'),
               content: SizedBox(
                 width: 400,
                 child: SingleChildScrollView(
@@ -594,11 +594,11 @@ class _SettingsPageState extends State<SettingsPage> {
               actions: <Widget>[
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('取消'),
+                  child: const Text('Cancel'),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.of(dialogContext).pop(draft),
-                  child: const Text('应用'),
+                  child: const Text('Apply'),
                 ),
               ],
             );
@@ -730,7 +730,7 @@ class _SettingsPageState extends State<SettingsPage> {
         helperMaxLines: 2,
         suffixIcon: secret && onToggle != null
             ? IconButton(
-                tooltip: obscure ? '显示' : '隐藏',
+                tooltip: obscure ? 'Show' : 'Hide',
                 onPressed: onToggle,
                 icon: IchinoIcon(
                   obscure

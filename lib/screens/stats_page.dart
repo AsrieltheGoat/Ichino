@@ -64,18 +64,18 @@ class _StatsPageState extends State<StatsPage> {
     if (level >= 0 && level < _levelLabels.length) {
       return _levelLabels[level].split(' ').first;
     }
-    return '难度 $level';
+    return 'Difficulty $level';
   }
 
   Future<void> _applyRating() async {
     final raw = _rating.text.trim();
     if (raw.isEmpty) {
-      await showErrorSnack(context, '请填写 Rating', controller);
+      await showErrorSnack(context, 'Enter a rating', controller);
       return;
     }
     final value = int.tryParse(raw);
     if (value == null || value < 0 || value > 99999) {
-      await showErrorSnack(context, 'Rating 需为 0 到 99,999 的整数', controller);
+      await showErrorSnack(context, 'Rating must be an integer between 0 and 99,999', controller);
       return;
     }
     await runWrite(
@@ -88,13 +88,13 @@ class _StatsPageState extends State<StatsPage> {
     final raw = _mileage.text.trim();
     final value = int.tryParse(raw);
     if (value == null) {
-      await showErrorSnack(context, '舞里程需为整数', controller);
+      await showErrorSnack(context, 'mai-Miles must be a whole number', controller);
       return;
     }
     if (value < IchinoDefaults.int32Min || value > IchinoDefaults.int32Max) {
       await showErrorSnack(
         context,
-        '舞里程需在 ${IchinoDefaults.int32Min} 与 ${IchinoDefaults.int32Max} 之间',
+        'mai-Miles must be between ${IchinoDefaults.int32Min} and ${IchinoDefaults.int32Max}',
         controller,
       );
       return;
@@ -105,13 +105,13 @@ class _StatsPageState extends State<StatsPage> {
   Future<void> _pickDeleteSong() async {
     final mapping = controller.mapping;
     if (mapping == null) {
-      await showErrorSnack(context, 'mapping 尚未加载完成，可改用自定义歌曲 ID', controller);
+      await showErrorSnack(context, 'Mapping is still loading. You can enter a custom song ID.', controller);
       return;
     }
     final picked = await showSongPicker(
       context,
       controller: controller,
-      title: '选择要删除成绩的歌曲',
+      title: 'Choose a song to clear its score',
       multiple: false,
     );
     if (picked != null && picked.isNotEmpty && mounted) {
@@ -128,20 +128,20 @@ class _StatsPageState extends State<StatsPage> {
   Future<void> _deleteScore() async {
     final songId = _deleteSongId;
     if (songId == null || songId <= 0) {
-      await showErrorSnack(context, '请先选择歌曲或填写自定义歌曲 ID', controller);
+      await showErrorSnack(context, 'Choose a song or enter a custom song ID', controller);
       return;
     }
     final existing = _findScore(songId);
     if (existing == null) {
-      await showErrorSnack(context, '当前难度没有成绩记录', controller);
+      await showErrorSnack(context, 'No score for this difficulty', controller);
       return;
     }
     final songName = controller.mapping?.songById(songId)?.name ?? '#$songId';
     final confirmed = await showIchinoConfirm(
       context,
-      title: '删除「$songName」${_difficultyName(_level)} 成绩？',
-      body: '将删除该歌曲当前难度的成绩记录，并清空对应成绩标记。此操作不可撤销。',
-      confirmLabel: '删除成绩',
+      title: 'Delete the ${_difficultyName(_level)} score for “$songName”?',
+      body: 'This deletes the score and clears its flags for this difficulty. This cannot be undone.',
+      confirmLabel: 'Delete score',
       destructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -157,15 +157,15 @@ class _StatsPageState extends State<StatsPage> {
     final songLabel = _deleteSong != null && !custom
         ? '${_deleteSong!.name} · #${_deleteSong!.id}'
         : custom
-        ? '自定义歌曲 #${_customSongId.text.trim()}'
-        : '尚未选择歌曲';
+        ? 'Custom song #${_customSongId.text.trim()}'
+        : 'No song selected';
     final allowWrite =
         controller.writeBlockedReason() == null && !controller.busyWrite;
     final achievement = (existing?['achievement'] as num?)?.toInt() ?? 0;
     final achievementText = existing == null
-        ? '无记录'
+        ? 'No record'
         : achievement == 0
-        ? '0（空成绩 / 待删除）'
+        ? '0 (empty / pending deletion)'
         : '${(achievement / 10000).toStringAsFixed(4)}%';
     return PageFrame(
       children: <Widget>[
@@ -225,7 +225,7 @@ class _StatsPageState extends State<StatsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('Rating 修改', style: theme.textTheme.titleLarge),
+                    Text('Edit rating', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),
@@ -234,8 +234,8 @@ class _StatsPageState extends State<StatsPage> {
           const SizedBox(height: 16),
           Text(
             snapshot == null
-                ? '同步账号数据后可读取当前 Rating。'
-                : '当前玩家 Rating ${snapshot.playerRating} · 预览 Rating ${snapshot.previewRating}',
+                ? 'Sync account data to see your current rating.'
+                : 'Player rating ${snapshot.playerRating} · Preview rating ${snapshot.previewRating}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
               height: 1.5,
@@ -251,15 +251,15 @@ class _StatsPageState extends State<StatsPage> {
             decoration: InputDecoration(
               labelText: 'Rating',
               hintText: snapshot == null
-                  ? '例如 15000'
-                  : '当前玩家 ${snapshot.playerRating} / 预览 ${snapshot.previewRating}',
+                  ? 'e.g. 15000'
+                  : 'Player ${snapshot.playerRating} / Preview ${snapshot.previewRating}',
             ),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: allowWrite ? _applyRating : null,
             icon: const IchinoIcon(Icons.bolt_rounded, size: 20),
-            label: Text(controller.busyWrite ? '写入中…' : '应用 Rating 修改'),
+            label: Text(controller.busyWrite ? 'Writing…' : 'Apply rating'),
           ),
         ],
       ),
@@ -292,7 +292,7 @@ class _StatsPageState extends State<StatsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('自定义舞里程', style: theme.textTheme.titleLarge),
+                    Text('Edit mai-Miles', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),
@@ -312,7 +312,7 @@ class _StatsPageState extends State<StatsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('当前舞里程', style: theme.textTheme.labelMedium),
+                      Text('Current mai-Miles', style: theme.textTheme.labelMedium),
                       const SizedBox(height: 4),
                       Text(currentPoint, style: theme.textTheme.headlineSmall),
                     ],
@@ -322,7 +322,7 @@ class _StatsPageState extends State<StatsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('累计里程', style: theme.textTheme.labelMedium),
+                      Text('Lifetime miles', style: theme.textTheme.labelMedium),
                       const SizedBox(height: 4),
                       Text(currentTotal, style: theme.textTheme.headlineSmall),
                     ],
@@ -339,10 +339,10 @@ class _StatsPageState extends State<StatsPage> {
               FilteringTextInputFormatter.allow(RegExp(r'[0-9-]')),
             ],
             decoration: InputDecoration(
-              labelText: '舞里程',
-              hintText: snapshot == null ? '例如 99999' : '当前 ${snapshot.point}',
+              labelText: 'mai-Miles',
+              hintText: snapshot == null ? 'e.g. 99999' : 'Current: ${snapshot.point}',
               helperText:
-                  '范围 ${IchinoDefaults.int32Min} 到 ${IchinoDefaults.int32Max}',
+                  'Range: ${IchinoDefaults.int32Min} to ${IchinoDefaults.int32Max}',
             ),
           ),
           const SizedBox(height: 16),
@@ -353,7 +353,7 @@ class _StatsPageState extends State<StatsPage> {
             ),
             onPressed: allowWrite ? _applyMileage : null,
             icon: const IchinoIcon(Icons.explore_rounded, size: 20),
-            label: Text(controller.busyWrite ? '写入中…' : '设置舞里程'),
+            label: Text(controller.busyWrite ? 'Writing…' : 'Set mai-Miles'),
           ),
         ],
       ),
@@ -389,13 +389,13 @@ class _StatsPageState extends State<StatsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('删除歌曲成绩', style: theme.textTheme.titleLarge),
+                    Text('Delete song score', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),
               PillTag(
                 icon: Icons.warning_amber_rounded,
-                label: '不可撤销',
+                label: 'Permanent',
                 foreground: scheme.onErrorContainer,
                 background: scheme.errorContainer,
               ),
@@ -408,7 +408,7 @@ class _StatsPageState extends State<StatsPage> {
               final picker = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('歌曲', style: theme.textTheme.labelMedium),
+                  Text('Songs', style: theme.textTheme.labelMedium),
                   const SizedBox(height: 8),
                   Row(
                     children: <Widget>[
@@ -451,7 +451,7 @@ class _StatsPageState extends State<StatsPage> {
                           Icons.travel_explore_rounded,
                           size: 18,
                         ),
-                        label: const Text('选歌'),
+                        label: const Text('Choose song'),
                       ),
                     ],
                   ),
@@ -468,8 +468,8 @@ class _StatsPageState extends State<StatsPage> {
                       });
                     },
                     decoration: const InputDecoration(
-                      labelText: '自定义歌曲 ID',
-                      helperText: '填写后优先使用此 ID',
+                      labelText: 'Custom song ID',
+                      helperText: 'Overrides the selection above',
                     ),
                   ),
                 ],
@@ -477,7 +477,7 @@ class _StatsPageState extends State<StatsPage> {
               final levelPicker = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('难度', style: theme.textTheme.labelMedium),
+                  Text('Difficulty', style: theme.textTheme.labelMedium),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -518,10 +518,10 @@ class _StatsPageState extends State<StatsPage> {
                             Expanded(
                               child: Text(
                                 hasScore
-                                    ? '当前成绩：$achievementText'
+                                    ? 'Current score: $achievementText'
                                     : (snapshot == null
-                                          ? '请先同步账号数据'
-                                          : '当前难度没有成绩记录'),
+                                          ? 'Sync account data first'
+                                          : 'No score for this difficulty'),
                                 style: theme.textTheme.titleSmall,
                               ),
                             ),
@@ -530,7 +530,7 @@ class _StatsPageState extends State<StatsPage> {
                         if (hasScore) ...<Widget>[
                           const SizedBox(height: 6),
                           Text(
-                            '发送后会清空该难度成绩，并记录一条 0 分成绩。',
+                            'Submitting clears the score for this difficulty and records a score of 0.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               height: 1.5,
                             ),
@@ -571,7 +571,7 @@ class _StatsPageState extends State<StatsPage> {
               ),
               onPressed: allowWrite && hasScore ? _deleteScore : null,
               icon: const IchinoIcon(Icons.delete_forever_rounded, size: 20),
-              label: Text(controller.busyWrite ? '写入中…' : '删除成绩'),
+              label: Text(controller.busyWrite ? 'Writing…' : 'Delete score'),
             ),
           ),
         ],

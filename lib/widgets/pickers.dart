@@ -15,8 +15,8 @@ Future<T?> showSearchPicker<T>(
   required String Function(T) subtitleOf,
   String? Function(T)? searchTextOf,
   String? Function(T)? badgeOf,
-  String hintText = '搜索名称、ID 或分类…',
-  String emptyText = '没有匹配项',
+  String hintText = 'Search by name, ID or category…',
+  String emptyText = 'No matches',
 }) {
   final searchKey = GlobalKey<FormFieldState<String>>();
   var searchText = '';
@@ -67,7 +67,7 @@ Future<T?> showSearchPicker<T>(
                           ),
                         ),
                         IconButton(
-                          tooltip: '关闭',
+                          tooltip: 'Close',
                           onPressed: () => Navigator.of(sheetContext).pop(),
                           icon: const IchinoIcon(Icons.close_rounded),
                         ),
@@ -85,7 +85,7 @@ Future<T?> showSearchPicker<T>(
                         suffixIcon: searchText.isEmpty
                             ? null
                             : IconButton(
-                                tooltip: '清空',
+                                tooltip: 'Clear',
                                 onPressed: () =>
                                     searchKey.currentState?.reset(),
                                 icon: const IchinoIcon(Icons.clear_rounded),
@@ -94,7 +94,7 @@ Future<T?> showSearchPicker<T>(
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '${filtered.length} 项',
+                      'Results: ${filtered.length}',
                       style: theme.textTheme.labelMedium,
                     ),
                     const SizedBox(height: 6),
@@ -242,17 +242,17 @@ Future<void> showLogSheet(BuildContext context, AppController controller) {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text('活动日志', style: theme.textTheme.headlineSmall),
+                            Text('Activity log', style: theme.textTheme.headlineSmall),
                             const SizedBox(height: 4),
                             Text(
-                              '${logs.length} 条记录 · 最新在前',
+                              'Entries: ${logs.length} · Newest first',
                               style: theme.textTheme.bodySmall,
                             ),
                           ],
                         ),
                       ),
                       IconButton(
-                        tooltip: '复制日志',
+                        tooltip: 'Copy log',
                         onPressed: logs.isEmpty
                             ? null
                             : () {
@@ -264,18 +264,18 @@ Future<void> showLogSheet(BuildContext context, AppController controller) {
                                     .join('\n');
                                 Clipboard.setData(ClipboardData(text: text));
                                 ScaffoldMessenger.of(sheetContext).showSnackBar(
-                                  const SnackBar(content: Text('日志已复制')),
+                                  const SnackBar(content: Text('Log copied')),
                                 );
                               },
                         icon: const IchinoIcon(Icons.copy_rounded),
                       ),
                       IconButton(
-                        tooltip: '清空日志',
+                        tooltip: 'Clear log',
                         onPressed: logs.isEmpty ? null : controller.clearLogs,
                         icon: const IchinoIcon(Icons.delete_sweep_outlined),
                       ),
                       IconButton(
-                        tooltip: '关闭',
+                        tooltip: 'Close',
                         onPressed: () => Navigator.of(sheetContext).pop(),
                         icon: const IchinoIcon(Icons.close_rounded),
                       ),
@@ -286,7 +286,7 @@ Future<void> showLogSheet(BuildContext context, AppController controller) {
                     child: logs.isEmpty
                         ? Center(
                             child: Text(
-                              '还没有活动记录',
+                              'No activity yet',
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),

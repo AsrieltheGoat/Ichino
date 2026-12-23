@@ -53,7 +53,7 @@ class _EraRingPainter extends CustomPainter {
   bool shouldRepaint(_EraRingPainter oldDelegate) => false;
 }
 
-/// 以主题色为中心，沿底边从青色过渡到蓝紫色，向上淡入卡片底色。
+/// Blend cyan through the theme color to blue-violet along the bottom and fade upward into the card.
 class EraBackdrop extends StatelessWidget {
   const EraBackdrop({super.key});
 

@@ -117,7 +117,7 @@ void main() {
     final controller = AppController();
     final result = await controller.issueTicket(ticketId: 2, quantity: 2);
     expect(result.ok, isFalse);
-    expect(result.message, contains('1 张'));
+    expect(result.message, contains('1 regular ticket'));
     controller.dispose();
   });
 
@@ -179,7 +179,7 @@ void main() {
       final result = await controller.powerOnFetch();
       expect(counter.calls, 1);
       expect(result, isNotNull);
-      // PowerOn 返回后不自动写入配置，等待用户确认。
+      // Wait for confirmation before saving the PowerOn response.
       expect(
         controller.config.serverBaseUrl,
         isNot('http://should.not.be.used/'),

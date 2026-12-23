@@ -65,7 +65,7 @@ class ChimeClient {
   Future<void> alive(AppConfig config) async {
     final endpoint = config.chimeEndpoint.trim();
     if (!AppConfig.isValidHttpUrl(endpoint)) {
-      throw ChimeException('Chime 端点需为有效的 http/https 地址');
+      throw ChimeException('Enter a valid HTTP or HTTPS Chime URL');
     }
     final url = aliveUrl(endpoint);
     late final http.Response response;
@@ -81,18 +81,18 @@ class ChimeClient {
           )
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {
-      throw ChimeException('Chime 探活请求超时');
+      throw ChimeException('Chime health check timed out');
     } on Object catch (error) {
-      throw ChimeException('Chime 探活请求异常：$error');
+      throw ChimeException('Chime health check failed: $error');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ChimeException(
-        'Chime 探活 HTTP ${response.statusCode}',
+        'Chime health check: HTTP ${response.statusCode}',
         details: response.body,
       );
     }
     if (!response.body.toLowerCase().contains('alive')) {
-      throw ChimeException('Chime 探活响应异常', details: response.body);
+      throw ChimeException('Invalid Chime health check response', details: response.body);
     }
   }
 
@@ -103,7 +103,7 @@ class ChimeClient {
   }) async {
     final endpoint = config.chimeEndpoint.trim();
     if (!AppConfig.isValidHttpUrl(endpoint)) {
-      throw ChimeException('Chime 端点需为有效的 http/https 地址');
+      throw ChimeException('Enter a valid HTTP or HTTPS Chime URL');
     }
     final ts = timestamp ?? DateTime.now().millisecondsSinceEpoch ~/ 1000;
     late final http.Response response;
@@ -122,13 +122,13 @@ class ChimeClient {
           )
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {
-      throw ChimeException('Chime 查询超时');
+      throw ChimeException('Chime lookup timed out');
     } on Object catch (error) {
-      throw ChimeException('Chime 查询异常：$error');
+      throw ChimeException('Chime lookup failed: $error');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ChimeException(
-        'Chime 查询 HTTP ${response.statusCode}',
+        'Chime lookup: HTTP ${response.statusCode}',
         details: response.body,
       );
     }
@@ -136,10 +136,10 @@ class ChimeClient {
     try {
       decoded = jsonDecode(response.body);
     } on Object catch (error) {
-      throw ChimeException('Chime 响应解析失败：$error', details: response.body);
+      throw ChimeException('Could not parse Chime response: $error', details: response.body);
     }
     if (decoded is! Map) {
-      throw ChimeException('Chime 响应格式异常', details: response.body);
+      throw ChimeException('Invalid Chime response format', details: response.body);
     }
     final json = decoded.cast<String, dynamic>();
     final userId = _asInt(json['userID']);

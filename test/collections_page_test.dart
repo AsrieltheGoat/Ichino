@@ -61,13 +61,13 @@ void main() {
       ),
     );
 
-    final open = find.text('从 mapping 选择称号');
+    final open = find.text('Browse mapping: Title');
     await tester.ensureVisible(open);
     snapshot.reads = 0;
     await tester.tap(open);
     expect(snapshot.reads, 1);
     await tester.pumpAndSettle();
-    expect(find.text('${titles.length - 1} 项'), findsOneWidget);
+    expect(find.text('Results: ${titles.length - 1}'), findsOneWidget);
     expect(find.text('#${owned.id}'), findsNothing);
     final search = find.descendant(
       of: find.byType(BottomSheet),
@@ -75,7 +75,7 @@ void main() {
     );
     await tester.enterText(search, 'ID #${available.id} ·');
     await tester.pumpAndSettle();
-    expect(find.text('1 项'), findsOneWidget);
+    expect(find.text('Results: 1'), findsOneWidget);
     await tester.tap(find.text('#${available.id}'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
@@ -84,14 +84,14 @@ void main() {
     await tester.ensureVisible(open);
     await tester.tap(open);
     await tester.pumpAndSettle();
-    expect(find.text('${titles.length - 1} 项'), findsOneWidget);
+    expect(find.text('Results: ${titles.length - 1}'), findsOneWidget);
     await tester.enterText(search, 'ID #${owned.id} ·');
     await tester.pumpAndSettle();
-    expect(find.text('没有匹配项'), findsOneWidget);
-    await tester.tap(find.byTooltip('清空'));
+    expect(find.text('No matches'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear'));
     await tester.pumpAndSettle();
-    expect(find.text('${titles.length - 1} 项'), findsOneWidget);
-    await tester.tap(find.byTooltip('关闭'));
+    expect(find.text('Results: ${titles.length - 1}'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
   });

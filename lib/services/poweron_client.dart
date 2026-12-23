@@ -159,8 +159,8 @@ class PowerOnClient {
     return bytes;
   }
 
-  /// 与参考实现 `urllib.parse.unquote(value, "utf-8")` 一致：
-  /// 百分号序列按 UTF-8 解码，非法序列替换为 U+FFFD，`+` 保持不变。
+  /// Match `urllib.parse.unquote(value, "utf-8")` in the reference implementation:
+  /// decode percent escapes as UTF-8, replace invalid sequences with U+FFFD and preserve `+`.
   static String _unquote(String raw) {
     if (!raw.contains('%')) return raw;
     return utf8.decode(_unquoteBytes(raw), allowMalformed: true);
@@ -192,7 +192,7 @@ class PowerOnClient {
 
   Future<PowerOnResult> send(AppConfig config) async {
     if (!AppConfig.isValidHttpUrl(config.powerOnUrl)) {
-      throw PowerOnException('PowerOn 端点需为有效的 http/https 地址');
+      throw PowerOnException('Enter a valid HTTP or HTTPS PowerOn URL');
     }
     final titleId = config.powerOnGameId.trim().isEmpty
         ? 'SDGB'
@@ -203,10 +203,10 @@ class PowerOnClient {
         : rawVersion;
     final keyChipId = config.powerOnKeyChipId.trim();
     if (keyChipId.isEmpty) {
-      throw PowerOnException('PowerOn 需要 KeyChipID');
+      throw PowerOnException('PowerOn requires KeyChipID');
     }
     final query = 'title_id=$titleId&title_ver=$titleVer&client_id=$keyChipId';
-    // 参考 PowerOn.py：content 前置 16 字节零，随后再拼接 16 字节零 header。
+    // As in PowerOn.py, prefix the content with 16 zero bytes and add a 16-byte zero header.
     final content = <int>[...List<int>.filled(16, 0), ...utf8.encode(query)];
     final block = <int>[...List<int>.filled(16, 0), ...content];
     final encrypted = IchinoCipher.aesCbcNoPadding128(
@@ -229,12 +229,12 @@ class PowerOnClient {
           )
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {
-      throw PowerOnException('PowerOn 请求超时');
+      throw PowerOnException('PowerOn request timed out');
     } on Object catch (error) {
-      throw PowerOnException('PowerOn 请求异常：$error');
+      throw PowerOnException('PowerOn request failed: $error');
     }
-    // 响应是二进制密文。即使响应头带有 text/html; charset=utf-8，也不能读取
-    // response.body（会按 UTF-8 解码密文并抛出 FormatException）。
+    // The response is binary ciphertext even if labeled text/html; charset=utf-8.
+    // Reading response.body would decode it as UTF-8 and throw FormatException.
     final data = response.bodyBytes;
     final details = utf8.decode(data, allowMalformed: true);
     if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -244,7 +244,7 @@ class PowerOnClient {
       );
     }
     if (data.length < 32 || data.length % 16 != 0) {
-      throw PowerOnException('PowerOn 响应长度异常', details: details);
+      throw PowerOnException('Invalid PowerOn response length', details: details);
     }
     late String decryptedText;
     try {
@@ -257,7 +257,7 @@ class PowerOnClient {
       final payload = _pkcs7Unpad(decrypted.sublist(16));
       decryptedText = utf8.decode(payload);
     } on Object catch (error) {
-      throw PowerOnException('PowerOn 响应解密失败：$error');
+      throw PowerOnException('Could not decrypt PowerOn response: $error');
     }
 
     final fields = parseBody(decryptedText);
@@ -273,7 +273,7 @@ class PowerOnClient {
       if (!uri.endsWith('/')) uri = '$uri/';
     }
     if (uri.isEmpty) {
-      throw PowerOnException('PowerOn 响应缺少 uri 字段', details: decryptedText);
+      throw PowerOnException('PowerOn response is missing the uri field', details: decryptedText);
     }
     return PowerOnResult(
       stat: stat,

@@ -20,10 +20,10 @@ class MaiRepository {
 
   final GameClient client;
 
-  /// 最新客户端 `StateUserDownload.Init` 真正通过 GetUserItemApi 下载的类别：
-  /// 1/2/3/4/5/6/7/8/10/11/12/14。
-  /// itemKind 9（Character）走 userCharacterList；13（Mile）与 15
-  /// （KaleidxScopeKey）客户端不会调 GetUserItemApi，部分服务器会直接回 500。
+  /// Categories fetched via GetUserItemApi in the latest client’s `StateUserDownload.Init`:
+  /// 1/2/3/4/5/6/7/8/10/11/12/14.
+  /// itemKind 9 (Character) uses userCharacterList. The client skips GetUserItemApi for 13 (Mile)
+  /// and 15 (KaleidxScopeKey), which can return HTTP 500 on some servers.
   static const List<int> allItemKinds = <int>[
     1,
     2,
@@ -118,7 +118,7 @@ class MaiRepository {
     return collected;
   }
 
-  /// 读取当前票券（paid ticket）库存，用于普通票据发放前守卫与 UAA 回填。
+  /// Read paid ticket inventory for regular ticket checks and the UpsertUserAll payload.
   Future<List<Map<String, dynamic>>> fetchUserCharge(AppConfig config) async {
     final json = await client.postJson('GetUserChargeApi', <String, dynamic>{
       'userId': config.userId,
@@ -283,8 +283,8 @@ class MaiRepository {
         _defaultRating((userData['playerRating'] as num?)?.toInt() ?? 0);
     userAll['userRatingList'] = <dynamic>[rating];
 
-    // 与参考实现一致：UpsertUserAll 需要带回当前持有的票券 / 活动 / 任务数据，
-    // 否则服务器按整表处理时可能把客户端资产清空。
+    // Include current ticket, event and mission data in UpsertUserAll. Otherwise,
+    // servers that replace entire tables may clear the player’s inventory.
     final chargeJson = await _optional(
       'GetUserChargeApi',
       <String, dynamic>{'userId': userId},
@@ -344,10 +344,10 @@ class MaiRepository {
     );
   }
 
-  /// 发放付费功能票，对应客户端 `TicketManager.RequestUserCharge` 与
-  /// `PacketUploadUserChargelog`（UpsertUserChargelogApi）。
+  /// Issue paid tickets as in the client’s `TicketManager.RequestUserCharge` and
+  /// `PacketUploadUserChargelog` (UpsertUserChargelogApi).
   ///
-  /// 付费票不写 userItemList(itemKind 12)，而是写 userCharge + userChargelog。
+  /// Paid tickets use userCharge and userChargelog instead of userItemList (itemKind 12).
   Future<ChargeTicketResult> upsertUserChargeLog(
     AppConfig config, {
     required int ticketId,

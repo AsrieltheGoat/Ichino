@@ -186,7 +186,7 @@ DOWNLOAD_ID=xyz
     final result = await controller.downloadOptFromDelivery();
     expect(result, isNotNull);
     expect(service.lastUrl, 'https://cdn.test/SDGB_A031.opt');
-    expect(controller.logs.first.title, 'OPT 解包完成');
+    expect(controller.logs.first.title, 'OPT extraction complete');
     controller.dispose();
   });
 }

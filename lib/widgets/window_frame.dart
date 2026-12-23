@@ -214,8 +214,8 @@ class _InlineWindowCapsule extends StatelessWidget {
                 height: kWindowCapsuleHeight,
               ),
             ),
-            // 不再使用 BackdropFilter 实时模糊：低配 / 软件渲染环境下每帧
-            // 读取背景再模糊的开销很高，半透明纯色胶囊视觉接近但便宜很多。
+            // Reading and blurring the background every frame is expensive on low-end devices
+            // and software renderers. A translucent pill gives a similar effect at lower cost.
             ClipRRect(
               borderRadius: radius,
               child: DecoratedBox(
@@ -232,19 +232,19 @@ class _InlineWindowCapsule extends StatelessWidget {
                   children: <Widget>[
                     _CaptionButton(
                       glyph: _CaptionGlyph.minimize,
-                      label: '最小化',
+                      label: 'Minimize',
                       onPressed: onMinimize,
                     ),
                     _CaptionButton(
                       glyph: maximized
                           ? _CaptionGlyph.restore
                           : _CaptionGlyph.maximize,
-                      label: maximized ? '还原窗口' : '最大化',
+                      label: maximized ? 'Restore window' : 'Maximize',
                       onPressed: onToggleMaximize,
                     ),
                     _CaptionButton(
                       glyph: _CaptionGlyph.close,
-                      label: '关闭窗口',
+                      label: 'Close window',
                       destructive: true,
                       onPressed: onClose,
                     ),

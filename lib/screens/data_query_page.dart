@@ -51,9 +51,9 @@ class _DataQueryPageState extends State<DataQueryPage> {
         fits.connectionState == ConnectionState.waiting ||
         loadingAliases;
     final failed = [
-      if (songs.hasError) '歌曲列表',
-      if (!loadingAliases && aliases.isEmpty) '歌曲别名',
-      if (fits.hasError) '拟合定数',
+      if (songs.hasError) 'Song list',
+      if (!loadingAliases && aliases.isEmpty) 'Song aliases',
+      if (fits.hasError) 'Fitted constant',
     ];
     void refresh() {
       final all = failed.isEmpty;
@@ -82,12 +82,12 @@ class _DataQueryPageState extends State<DataQueryPage> {
         Row(
           children: [
             Expanded(
-              child: Text('数据查询', style: theme.textTheme.headlineMedium),
+              child: Text('Song Search', style: theme.textTheme.headlineMedium),
             ),
             TextButton.icon(
               onPressed: loading ? null : refresh,
               icon: const IchinoIcon(Icons.sync_rounded, size: 18),
-              label: Text(failed.isEmpty ? '刷新' : '重试'),
+              label: Text(failed.isEmpty ? 'Refresh' : 'Retry'),
             ),
           ],
         ),
@@ -97,13 +97,13 @@ class _DataQueryPageState extends State<DataQueryPage> {
           textInputAction: TextInputAction.search,
           onChanged: (_) => setState(() => _selectedId = null),
           decoration: InputDecoration(
-            hintText: '搜索曲名、别名、ID 或定数',
+            hintText: 'Search by title, alias, ID or chart constant',
             prefixIcon: const IchinoIcon(Icons.search_rounded),
             suffixIcon: _search.text.isEmpty
                 ? null
                 : IconButton(
                     icon: const IchinoIcon(Icons.clear_rounded),
-                    tooltip: '清空搜索',
+                    tooltip: 'Clear search',
                     onPressed: () {
                       _search.clear();
                       setState(() => _selectedId = null);
@@ -115,16 +115,16 @@ class _DataQueryPageState extends State<DataQueryPage> {
         const SizedBox(height: 12),
         if (failed.isNotEmpty)
           Text(
-            '${failed.join('、')}加载失败',
+            '${failed.join(', ')} failed to load',
             style: TextStyle(color: theme.colorScheme.error),
           ),
         if (songs.hasData) ...[
           Text(
             matches.isNotEmpty
-                ? '${matches.length} 首歌曲'
+                ? '${matches.length} songs'
                 : loading
-                ? '正在查询…'
-                : '没有匹配的歌曲',
+                ? 'Searching…'
+                : 'No matching songs',
             style: theme.textTheme.labelMedium,
           ),
           const SizedBox(height: 10),
@@ -281,20 +281,20 @@ class _SongDetails extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          Text('歌曲别名', style: theme.textTheme.titleSmall),
+          Text('Song aliases', style: theme.textTheme.titleSmall),
           const SizedBox(height: 4),
           if (aliases.isNotEmpty)
-            SelectableText(aliases.join('、'), style: theme.textTheme.bodyMedium)
+            SelectableText(aliases.join(', '), style: theme.textTheme.bodyMedium)
           else
-            Text(loadingAliases ? '加载中…' : '暂无别名'),
-          if (song.charts.isEmpty) const Text('暂无谱面数据'),
+            Text(loadingAliases ? 'Loading…' : 'No aliases'),
+          if (song.charts.isEmpty) const Text('No chart data'),
           for (final type
               in song.charts.map((chart) => chart.type).toSet()) ...[
             const Divider(height: 28),
             _chartTable(context, type),
           ],
           const SizedBox(height: 16),
-          Text('曲库与别名来自落雪查分器，拟合定数来自水鱼查分器。', style: theme.textTheme.bodySmall),
+          Text('Songs and aliases from LXNS. Fitted constants from Diving-Fish.', style: theme.textTheme.bodySmall),
         ],
       ),
     );
@@ -303,9 +303,9 @@ class _SongDetails extends StatelessWidget {
   Widget _chartTable(BuildContext context, String type) {
     final theme = Theme.of(context);
     final name = switch (type) {
-      'standard' => '标准谱',
-      'dx' => 'DX 谱',
-      _ => '宴会场',
+      'standard' => 'Standard',
+      'dx' => 'DX',
+      _ => 'Utage',
     };
     const labels = ['Basic', 'Advanced', 'Expert', 'Master', 'Re:Master'];
     final charts = song.charts.where((chart) => chart.type == type);
@@ -316,7 +316,7 @@ class _SongDetails extends StatelessWidget {
         TableRow(
           children: [
             Text(name, style: theme.textTheme.titleSmall),
-            for (final title in ['等级', '定数', '拟合定数'])
+            for (final title in ['Level', 'Constant', 'Fitted constant'])
               Text(
                 title,
                 textAlign: TextAlign.end,
@@ -331,7 +331,7 @@ class _SongDetails extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(
                   type == 'utage'
-                      ? '宴'
+                      ? 'UTG'
                       : labels.elementAtOrNull(chart.difficulty) ?? '—',
                   style: theme.textTheme.bodyMedium,
                 ),

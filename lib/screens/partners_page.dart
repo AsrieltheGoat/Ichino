@@ -39,19 +39,19 @@ class _PartnersPageState extends State<PartnersPage> {
   Future<void> _pickFromSheet() async {
     final mapping = controller.mapping;
     if (mapping == null) {
-      await showErrorSnack(context, 'mapping 尚未加载完成', controller);
+      await showErrorSnack(context, 'Mapping is still loading', controller);
       return;
     }
     final picked = await showSearchPicker<PartnerInfo>(
       context,
-      title: '选择旅行伙伴',
+      title: 'Choose a travel partner',
       items: mapping.partners,
       labelOf: (partner) => partner.name,
       subtitleOf: (partner) => 'ID #${partner.id} · ${partner.genre}',
       searchTextOf: (partner) =>
           '${partner.id} ${partner.name} ${partner.genre}',
       badgeOf: (partner) => '#${partner.id}',
-      hintText: '搜索伙伴名称、ID 或分类…',
+      hintText: 'Search partners by name, ID or category…',
     );
     if (picked != null && mounted) {
       setState(() {
@@ -74,14 +74,14 @@ class _PartnersPageState extends State<PartnersPage> {
     if (custom.isNotEmpty) {
       final parsed = int.tryParse(custom);
       if (parsed == null || parsed <= 0) {
-        await showErrorSnack(context, '自定义伙伴 ID 需为正整数', controller);
+        await showErrorSnack(context, 'Custom partner ID must be a positive integer', controller);
         return;
       }
       partnerId = parsed;
     } else if (_selected != null) {
       partnerId = _selected!.id;
     } else {
-      await showErrorSnack(context, '请先选择一位旅行伙伴，或填写自定义 ID', controller);
+      await showErrorSnack(context, 'Choose a travel partner or enter a custom ID', controller);
       return;
     }
     await runWrite(context, controller.addPartner(partnerId));
@@ -144,7 +144,7 @@ class _PartnersPageState extends State<PartnersPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('新的旅行搭档', style: theme.textTheme.titleLarge),
+                    Text('New travel partner', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),
@@ -171,7 +171,7 @@ class _PartnersPageState extends State<PartnersPage> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          '尚未选择伙伴',
+                          'No partner selected',
                           style: theme.textTheme.bodyMedium,
                         ),
                       ),
@@ -203,7 +203,7 @@ class _PartnersPageState extends State<PartnersPage> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '旅行伙伴 · ${partner.genre}${_owned(partner.id) ? ' · 账号已持有' : ''}',
+                              'Travel partner · ${partner.genre}${_owned(partner.id) ? ' · Already owned' : ''}',
                               style: theme.textTheme.bodySmall,
                             ),
                           ],
@@ -220,7 +220,7 @@ class _PartnersPageState extends State<PartnersPage> {
               OutlinedButton.icon(
                 onPressed: _pickFromSheet,
                 icon: const IchinoIcon(Icons.travel_explore_rounded, size: 18),
-                label: const Text('从 mapping 搜索选择'),
+                label: const Text('Search mapping'),
               ),
               if (_selected != null || _customId.text.isNotEmpty)
                 TextButton.icon(
@@ -229,7 +229,7 @@ class _PartnersPageState extends State<PartnersPage> {
                     _customId.clear();
                   }),
                   icon: const IchinoIcon(Icons.clear_rounded, size: 18),
-                  label: const Text('清空选择'),
+                  label: const Text('Clear selection'),
                 ),
             ],
           ),
@@ -246,8 +246,8 @@ class _PartnersPageState extends State<PartnersPage> {
               });
             },
             decoration: const InputDecoration(
-              labelText: '自定义伙伴 ID（可留空）',
-              helperText: '填写后优先使用此 ID',
+              labelText: 'Custom partner ID (optional)',
+              helperText: 'Overrides the selection above',
             ),
           ),
           const SizedBox(height: 16),
@@ -256,7 +256,7 @@ class _PartnersPageState extends State<PartnersPage> {
             child: FilledButton.icon(
               onPressed: canSend ? _send : null,
               icon: const IchinoIcon(Icons.group_add_rounded, size: 20),
-              label: Text(controller.busyWrite ? '写入中…' : '增加旅行伙伴'),
+              label: Text(controller.busyWrite ? 'Writing…' : 'Add travel partner'),
             ),
           ),
         ],
@@ -271,7 +271,7 @@ class _PartnersPageState extends State<PartnersPage> {
     if (mapping == null) {
       return ExpressiveCard(
         padding: const EdgeInsets.all(24),
-        child: Text('mapping 加载中…', style: theme.textTheme.bodyMedium),
+        child: Text('Loading mapping…', style: theme.textTheme.bodyMedium),
       );
     }
     final query = _search.text.trim().toLowerCase();
@@ -297,7 +297,7 @@ class _PartnersPageState extends State<PartnersPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('伙伴图鉴', style: theme.textTheme.titleLarge),
+                    Text('Partner catalog', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),
@@ -308,12 +308,12 @@ class _PartnersPageState extends State<PartnersPage> {
             controller: _search,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              hintText: '筛选名称、ID 或分类…',
+              hintText: 'Filter by name, ID or category…',
               prefixIcon: const IchinoIcon(Icons.search_rounded),
               suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
-                      tooltip: '清空筛选',
+                      tooltip: 'Clear filter',
                       onPressed: () {
                         _search.clear();
                         setState(() {});
@@ -323,14 +323,14 @@ class _PartnersPageState extends State<PartnersPage> {
             ),
           ),
           const SizedBox(height: 10),
-          Text('${partners.length} 位匹配', style: theme.textTheme.labelMedium),
+          Text('Matches: ${partners.length}', style: theme.textTheme.labelMedium),
           const SizedBox(height: 8),
           if (partners.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 30),
               child: Center(
                 child: Text(
-                  '没有匹配的伙伴，试试名称或 ID',
+                  'No matching partners. Try a name or ID.',
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
@@ -399,7 +399,7 @@ class _PartnersPageState extends State<PartnersPage> {
                             Padding(
                               padding: const EdgeInsets.only(right: 8),
                               child: PillTag(
-                                label: '已持有',
+                                label: 'Owned',
                                 foreground: scheme.onSecondaryContainer,
                                 background: scheme.secondaryContainer,
                               ),

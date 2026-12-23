@@ -236,7 +236,7 @@ class A000Mapping {
       tickets.isEmpty &&
       songs.isEmpty;
 
-  /// 将新解析出的 OPT mapping 合并进当前映射，按 ID 覆盖、补充缺失条目。
+  /// Merge the parsed OPT mapping by ID, replacing existing entries and adding missing ones.
   A000Mapping merge(A000Mapping incoming) {
     final mergedLabels = <int, String>{...collectionLabels};
     mergedLabels.addEntries(

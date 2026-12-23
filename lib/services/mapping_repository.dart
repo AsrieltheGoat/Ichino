@@ -18,19 +18,19 @@ class MappingRepository {
     final text = await rootBundle.loadString(assetPath);
     final decoded = jsonDecode(text);
     if (decoded is! Map) {
-      throw const FormatException('mapping 格式无效');
+      throw const FormatException('Invalid mapping format');
     }
     return A000Mapping.fromJson(decoded.cast<String, dynamic>());
   }
 
-  /// 读取内置 mapping，并合并用户从 OPT 导入并保存的条目。
+  /// Load the bundled mapping and merge saved entries imported from OPT files.
   Future<A000Mapping> loadActive() async {
     final bundled = await loadBundled();
     final overlay = await _readOverlay();
     return overlay == null ? bundled : bundled.merge(overlay);
   }
 
-  /// 将 OPT mapping 合并进本地增量文件；不会改写内置资源文件。
+  /// Merge OPT entries into the local delta file, leaving bundled assets intact.
   Future<A000Mapping> importMapping(A000Mapping incoming) async {
     final overlay = await _readOverlay() ?? A000Mapping.empty();
     final next = overlay.merge(incoming);

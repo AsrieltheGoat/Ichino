@@ -8,20 +8,20 @@ import 'package:ffi/ffi.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 
-/// aimedb 的 HTTPS 传输层。
+/// HTTPS transport for aimedb.
 ///
-/// aimedb 服务器会按 TLS 指纹拦截：Dart/BoringSSL 的握手能被接受，但紧接着
-/// 连接就被服务端关闭（Connection closed before full header was received），
-/// 而系统栈（WinHTTP / Schannel）能正常拿到响应。Windows 上因此改走 WinHTTP；
-/// 其它平台仍用 HttpClient，并手动补上服务器没下发的中间证书。
+/// aimedb filters connections by TLS fingerprint. It accepts the Dart/BoringSSL handshake
+/// but then closes the connection (Connection closed before full header was received).
+/// The Windows system stack (WinHTTP / Schannel) receives a response, so Windows uses WinHTTP.
+/// Other platforms use HttpClient with the missing intermediate certificate supplied locally.
 ///
-/// 该实现与 Ichino-master 的 aimedb_transport.dart 保持一致。
+/// Matches aimedb_transport.dart in Ichino-master.
 class AimedbTransport {
   AimedbTransport._();
 
-  /// 服务器只下发叶子证书，中间证书要自己补：Dart 的 BoringSSL 不会像浏览器
-  /// 那样顺着证书里的 AIA 地址去补链，缺了它就报 unable to get local issuer。
-  /// 这里仅把缺失的 GlobalSign 中间证书加进信任链，证书校验本身仍然开启。
+  /// The server sends only the leaf certificate. Dart’s BoringSSL does not follow AIA URLs
+  /// to fetch intermediates and reports “unable to get local issuer” without them.
+  /// Add only the missing GlobalSign intermediate and keep certificate verification enabled.
   static const String globalSignIntermediatePem = '''
 -----BEGIN CERTIFICATE-----
 MIIFfjCCA2agAwIBAgIRAIRDWG9jliZDgTN8gBouYRgwDQYJKoZIhvcNAQELBQAw
@@ -86,7 +86,7 @@ gJBL58/BSqH1KWGnHyp9s7VwFJPI3LoSEqLd5BryAOQg/5P5uW339YFmbJCcqS3G
     }
   }
 
-  /// FFI 调用是同步阻塞的，放到后台 isolate 里跑，避免卡住登录页。
+  /// Run blocking FFI calls in a background isolate to keep the login screen responsive.
   static Future<http.Response> _winHttpPost(
     Uri uri,
     Map<String, String> headers,
@@ -101,7 +101,7 @@ gJBL58/BSqH1KWGnHyp9s7VwFJPI3LoSEqLd5BryAOQg/5P5uW339YFmbJCcqS3G
       ),
     );
     if (result.error != null) {
-      throw HttpException('WinHTTP 请求失败：${result.error}', uri: uri);
+      throw HttpException('WinHTTP request failed: ${result.error}', uri: uri);
     }
     return http.Response.bytes(
       result.body,
@@ -257,7 +257,7 @@ class _WinHttp {
       .lookupFunction<_LastErrorNative, _LastErrorDart>('GetLastError');
 }
 
-/// 同步版本，只能在后台 isolate 里调用。
+/// Synchronous version. Call only from a background isolate.
 _WinHttpResult _winHttpRequest({
   required String host,
   required String path,
@@ -296,7 +296,7 @@ _WinHttpResult _winHttpRequest({
     );
     if (session == 0) return _error('WinHttpOpen');
 
-    // 同步调用本身没有超时，交给 WinHTTP 内部的四段超时兜底。
+    // The synchronous call relies on the four internal WinHTTP timeouts.
     _WinHttp.setTimeouts(session, 8000, 12000, 20000, 20000);
 
     connect = _WinHttp.connect(session, hostPtr, 443, 0);
@@ -338,7 +338,7 @@ _WinHttpResult _winHttpRequest({
     );
     final statusCode = statusOk == 0 ? 0 : statusPtr.value;
 
-    // 必须让 BytesBuilder 复制：readBuf 会在下一轮读取时被覆盖。
+    // BytesBuilder must copy the bytes because the next read overwrites readBuf.
     final chunks = BytesBuilder();
     while (true) {
       if (_WinHttp.read(request, readBuf, 16384, readLen) == 0) {
@@ -371,5 +371,5 @@ _WinHttpResult _winHttpRequest({
 
 _WinHttpResult _error(String what) {
   final code = _WinHttp.lastError();
-  return _WinHttpResult(0, Uint8List(0), '$what（GetLastError=$code）');
+  return _WinHttpResult(0, Uint8List(0), '$what (GetLastError=$code)');
 }

@@ -68,7 +68,7 @@ class _IchinoAppState extends State<IchinoApp> {
     _initialized = controller.initialized;
   }
 
-  /// 只关心主题与初始化状态；冷却倒计时、日志等变化不再重建整个 MaterialApp。
+  /// Rebuild MaterialApp only for theme or initialization changes, ignoring cooldown ticks and logs.
   void _onControllerChanged() {
     final nextTheme = controller.config.themeMode;
     final nextColor = controller.config.themeColor;

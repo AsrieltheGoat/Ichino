@@ -24,14 +24,14 @@ class MutationEngine {
 
   static String validateInt32(int value) {
     if (value < IchinoDefaults.int32Min || value > IchinoDefaults.int32Max) {
-      return '数值需在 ${IchinoDefaults.int32Min} 与 ${IchinoDefaults.int32Max} 之间';
+      return 'Value must be between ${IchinoDefaults.int32Min} and ${IchinoDefaults.int32Max}';
     }
     return '';
   }
 
   static String validateQuantity(int quantity) {
-    if (quantity < 1) return '数量至少为 1';
-    if (quantity > 1000000000) return '单次数量上限为 1,000,000,000';
+    if (quantity < 1) return 'Quantity must be at least 1';
+    if (quantity > 1000000000) return 'Maximum quantity per request: 1,000,000,000';
     return '';
   }
 
@@ -90,14 +90,14 @@ class MutationEngine {
   }) {
     final error = validateQuantity(quantity);
     if (error.isNotEmpty) return error;
-    if (itemId <= 0) return 'ID 需为正整数';
+    if (itemId <= 0) return 'ID must be a positive integer';
     final items = ensureItemList(userAll);
     for (final item in items) {
       if (_asInt(item['itemKind']) == kind &&
           _asInt(item['itemId']) == itemId) {
         final current = _asInt(item['stock']);
         if (current > IchinoDefaults.int32Max - quantity) {
-          return '库存叠加后超过 32 位整数上限';
+          return 'The new inventory total exceeds the 32-bit integer limit';
         }
         item['stock'] = current + quantity;
         item['isValid'] = true;
@@ -123,7 +123,7 @@ class MutationEngine {
     required int itemId,
     required int quantity,
   }) {
-    if (!kCollectionKinds.contains(kind)) return '该收藏品分类不受支持';
+    if (!kCollectionKinds.contains(kind)) return 'Unsupported collectible category';
     return addItemQuantity(
       userAll,
       kind: kind,
@@ -191,13 +191,13 @@ class MutationEngine {
     int? previewRating,
   }) {
     if (playerRating == null && previewRating == null) {
-      return '请填写玩家 Rating 或预览 Rating';
+      return 'Enter a player rating or preview rating';
     }
     if (playerRating != null && (playerRating < 0 || playerRating > 99999)) {
-      return '玩家 Rating 范围需在 0 与 99,999 之间';
+      return 'Player rating must be between 0 and 99,999';
     }
     if (previewRating != null && (previewRating < 0 || previewRating > 99999)) {
-      return '预览 Rating 范围需在 0 与 99,999 之间';
+      return 'Preview rating must be between 0 and 99,999';
     }
     final userData = ensureUserData(userAll);
     if (playerRating != null) {
@@ -227,11 +227,11 @@ class MutationEngine {
     required bool master,
     required bool remaster,
   }) {
-    if (!base && !master && !remaster) return '请至少选择一种解锁类型';
+    if (!base && !master && !remaster) return 'Select at least one unlock type';
     final ids = musicIds.toSet();
-    if (ids.isEmpty) return '请先选择歌曲';
+    if (ids.isEmpty) return 'Select a song first';
     for (final id in ids) {
-      if (id <= 0) return '歌曲 ID 需为正整数';
+      if (id <= 0) return 'Song ID must be a positive integer';
       if (base) {
         final error = addItemQuantity(
           userAll,
@@ -263,8 +263,8 @@ class MutationEngine {
     return '';
   }
 
-  /// ItemKind 4 = Present。Present ID 的编码为 `presentType * 1,000,000 + itemId`，
-  /// 其中 presentType 5 = ItemKind.Music（基础曲目解锁）。
+  /// ItemKind 4 = Present. The present ID is `presentType * 1,000,000 + itemId`,
+  /// where presentType 5 = ItemKind.Music (base song unlock).
   static const int presentKind = 4;
   static const int presentKindConvert = 1000000;
   static const int musicPresentType = 5;
@@ -272,16 +272,16 @@ class MutationEngine {
   static int giftSongPresentId(int musicId) =>
       musicPresentType * presentKindConvert + musicId;
 
-  /// 把歌曲以 ItemKind 4 的“礼物歌曲”形式加入 userItemList。
+  /// Add songs to userItemList as gifts (ItemKind 4).
   static String sendGiftSongs(
     Map<String, dynamic> userAll,
     Iterable<int> musicIds,
   ) {
     final ids = musicIds.toSet();
-    if (ids.isEmpty) return '请先选择歌曲';
+    if (ids.isEmpty) return 'Select a song first';
     for (final id in ids) {
-      if (id <= 0) return '歌曲 ID 需为正整数';
-      if (id >= presentKindConvert) return '歌曲 ID 超出礼物编码范围';
+      if (id <= 0) return 'Song ID must be a positive integer';
+      if (id >= presentKindConvert) return 'Song ID exceeds the gift encoding range';
       final error = addItemQuantity(
         userAll,
         kind: presentKind,

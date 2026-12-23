@@ -83,11 +83,11 @@ class AccountSnapshot {
 
   List<Map<String, dynamic>> get ticketItems => itemsOfKind(12);
 
-  /// 付费功能票在客户端走 userCharge，而不是 userItemList(itemKind 12)。
+  /// The client stores paid tickets in userCharge instead of userItemList (itemKind 12).
   List<Map<String, dynamic>> get chargeList =>
       listOf(userAll, 'userChargeList');
 
-  /// 同时兼容新版 userCharge 中的付费票与旧快照里 itemKind 12 的同 id 行。
+  /// Support both userCharge and matching itemKind 12 entries in older snapshots.
   List<Map<String, dynamic>> get blockingTickets {
     final result = <Map<String, dynamic>>[];
     final seen = <int>{};
@@ -112,7 +112,7 @@ class AccountSnapshot {
 
   String get userName {
     final name = toHalfWidth((userData['userName'] ?? '').toString());
-    return name.isEmpty ? '未命名玩家' : name;
+    return name.isEmpty ? 'Unnamed player' : name;
   }
 
   int get userIconId => (userData['iconId'] as num?)?.toInt() ?? 0;

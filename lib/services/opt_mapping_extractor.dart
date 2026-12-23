@@ -4,17 +4,17 @@ import 'package:xml/xml.dart';
 
 import '../models/mapping.dart';
 
-/// 从解包后的 OPT 目录读取客户端 mapping XML。
+/// Read client mapping XML from an extracted OPT directory.
 ///
-/// 对应客户端从挂载目录读取的 `music`、`partner`、`title`、`icon`、
-/// `plate`、`frame`、`ticket`、`collectionType` 等数据。
+/// The client reads the following data from the mounted directory: `music`, `partner`, `title`, `icon`,
+/// `plate`, `frame`, `ticket` and `collectionType`.
 class OptMappingExtractor {
   static const List<(String, int, String)> _collectionFolders =
       <(String, int, String)>[
-        ('title', 2, '称号'),
-        ('icon', 3, '头像'),
-        ('plate', 1, '姓名框'),
-        ('frame', 11, '背景'),
+        ('title', 2, 'Title'),
+        ('icon', 3, 'Icon'),
+        ('plate', 1, 'Nameplate'),
+        ('frame', 11, 'Background'),
       ];
 
   static const Set<String> _dataFolders = <String>{
@@ -86,7 +86,7 @@ class OptMappingExtractor {
         final text = await files.first.readAsString();
         nodes.add(XmlDocument.parse(text).rootElement);
       } on Object {
-        // 单个 XML 损坏时跳过，继续读取其余条目。
+        // Skip malformed XML files and continue reading the rest.
       }
     }
     return nodes;
@@ -208,23 +208,23 @@ class _XmlRef {
   final String str;
 }
 
-/// 用于弹窗与日志的简洁统计描述。
+/// Summarize item counts for dialogs and logs.
 String describeOptMapping(A000Mapping mapping) {
   final parts = <String>[];
-  if (mapping.songs.isNotEmpty) parts.add('歌曲 ${mapping.songs.length} 首');
+  if (mapping.songs.isNotEmpty) parts.add('Songs: ${mapping.songs.length}');
   if (mapping.partners.isNotEmpty) {
-    parts.add('旅行伙伴 ${mapping.partners.length} 位');
+    parts.add('Travel partners: ${mapping.partners.length}');
   }
-  if (mapping.tickets.isNotEmpty) parts.add('票据 ${mapping.tickets.length} 张');
+  if (mapping.tickets.isNotEmpty) parts.add('Tickets: ${mapping.tickets.length}');
   final kinds = mapping.collections.keys.toList()..sort();
   for (final kind in kinds) {
     final items = mapping.collections[kind] ?? const <CollectionItem>[];
     if (items.isEmpty) continue;
-    final label = mapping.collectionLabels[kind] ?? '收藏品';
-    parts.add('$label ${items.length} 个');
+    final label = mapping.collectionLabels[kind] ?? 'Collectibles';
+    parts.add('$label: ${items.length}');
   }
   if (mapping.collectionTypes.isNotEmpty) {
-    parts.add('收藏分类 ${mapping.collectionTypes.length} 个');
+    parts.add('Collectible categories: ${mapping.collectionTypes.length}');
   }
-  return parts.join('、');
+  return parts.join(', ');
 }

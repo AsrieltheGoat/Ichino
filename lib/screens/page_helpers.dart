@@ -18,7 +18,7 @@ Future<void> showErrorSnack(
 ) async {
   if (!context.mounted) return;
   showIchinoSnack(context, message, error: true);
-  controller.addLog(LogLevel.warning, '输入检查未通过', message);
+  controller.addLog(LogLevel.warning, 'Input validation failed', message);
 }
 
 int? readQuantity(
@@ -28,17 +28,17 @@ int? readQuantity(
 ) {
   final value = int.tryParse(controller.text.trim());
   if (value == null || value < 1) {
-    showErrorSnack(context, '数量需为大于 0 的整数', app);
+    showErrorSnack(context, 'Quantity must be a positive integer', app);
     return null;
   }
   if (value > 1000000000) {
-    showErrorSnack(context, '单次数量上限为 1,000,000,000', app);
+    showErrorSnack(context, 'Maximum quantity per request: 1,000,000,000', app);
     return null;
   }
   return value;
 }
 
-/// 窄屏时将数量控件与主按钮改为上下排列，宽屏保持左右并排。
+/// Stack the quantity control and main button on narrow screens. Keep them side by side on wide screens.
 class ResponsiveActionRow extends StatelessWidget {
   const ResponsiveActionRow({
     super.key,
@@ -86,7 +86,7 @@ class QuantityStepper extends StatelessWidget {
     required this.controller,
     this.min = 1,
     this.max = 1000000000,
-    this.label = '数量',
+    this.label = 'Quantity',
     this.onChanged,
   });
 

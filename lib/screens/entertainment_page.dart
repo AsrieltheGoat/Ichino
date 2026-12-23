@@ -21,8 +21,8 @@ class _EntertainmentPageState extends State<EntertainmentPage> {
     final picked = await showSongPicker(
       context,
       controller: controller,
-      title: '选择要发送礼物的歌曲',
-      subtitle: '以 ItemKind 4（礼物）发送，游戏内到礼物盒领取。',
+      title: 'Choose songs to send as gifts',
+      subtitle: 'Sent as ItemKind 4 (Present). Claim them in the in-game gift box.',
       initialSelected: _selected,
     );
     if (!mounted || picked == null) return;
@@ -35,7 +35,7 @@ class _EntertainmentPageState extends State<EntertainmentPage> {
 
   Future<void> _send() async {
     if (_selected.isEmpty) {
-      showIchinoSnack(context, '请先选择至少一首歌曲', error: true);
+      showIchinoSnack(context, 'Select at least one song', error: true);
       return;
     }
     final result = await controller.sendGiftSongs(_selected.toList());
@@ -59,7 +59,7 @@ class _EntertainmentPageState extends State<EntertainmentPage> {
     return PageFrame(
       children: <Widget>[
         SessionGateBanner(controller: controller),
-        Text('娱乐功能', style: theme.textTheme.headlineMedium),
+        Text('Extras', style: theme.textTheme.headlineMedium),
         const SizedBox(height: 16),
         ExpressiveCard(
           padding: const EdgeInsets.all(24),
@@ -78,10 +78,10 @@ class _EntertainmentPageState extends State<EntertainmentPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text('发送礼物歌曲', style: theme.textTheme.titleLarge),
+                        Text('Send song gifts', style: theme.textTheme.titleLarge),
                         const SizedBox(height: 2),
                         Text(
-                          '使用 ItemKind 4 发送歌曲礼物，游戏内到礼物盒领取。',
+                          'Send songs as ItemKind 4 gifts. Claim them in the in-game gift box.',
                           style: theme.textTheme.bodySmall,
                         ),
                       ],
@@ -100,12 +100,12 @@ class _EntertainmentPageState extends State<EntertainmentPage> {
                       Icons.library_music_rounded,
                       size: 18,
                     ),
-                    label: Text('选择歌曲（已选 ${_selected.length} 首）'),
+                    label: Text('Choose songs (${_selected.length} selected)'),
                   ),
                   if (_selected.isNotEmpty)
                     TextButton(
                       onPressed: () => setState(_selected.clear),
-                      child: const Text('清空已选'),
+                      child: const Text('Clear selection'),
                     ),
                 ],
               ),
@@ -129,12 +129,12 @@ class _EntertainmentPageState extends State<EntertainmentPage> {
                 child: FilledButton.icon(
                   onPressed: canSend && _selected.isNotEmpty ? _send : null,
                   icon: const IchinoIcon(Icons.send_rounded, size: 20),
-                  label: Text(controller.busyWrite ? '写入中…' : '发送礼物歌曲'),
+                  label: Text(controller.busyWrite ? 'Writing…' : 'Send song gifts'),
                 ),
               ),
               const SizedBox(height: 10),
               Text(
-                '会写入 ItemKind 4（Present）的 userItemList 条目，itemId = 5,000,000 + 歌曲 ID。',
+                'Adds ItemKind 4 (Present) entries to userItemList with itemId = 5,000,000 + song ID.',
                 style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
               ),
             ],

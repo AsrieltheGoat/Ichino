@@ -19,7 +19,7 @@ class SongChart {
 
   double? fittedConstant(ChartFits fits) {
     final fit = fits[(songId, difficulty)];
-    // 两个数据源更新可能不同步，跳过标级已经变化的谱面。
+    // The sources may update at different times. Skip charts whose levels have changed.
     if (fit == null || (fit.level != null && fit.level != level)) return null;
     return fit.value;
   }

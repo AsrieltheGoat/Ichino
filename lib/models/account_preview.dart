@@ -1,7 +1,7 @@
-/// `GetUserPreviewApi` 的玩家概要。
+/// Player summary from `GetUserPreviewApi`.
 ///
-/// Preview 模式只依赖这份数据展示账号概况，不会发送 `UserLoginApi`，因此也
-/// 不会触发 60 秒冷却或开启账号写入。
+/// Preview mode displays this summary without calling `UserLoginApi`,
+/// so writes stay disabled and the 60-second cooldown never starts.
 class AccountPreview {
   const AccountPreview({
     required this.userId,
@@ -49,7 +49,7 @@ class AccountPreview {
   final int banState;
   final int errorId;
 
-  String get displayName => userName.trim().isEmpty ? '未命名玩家' : userName;
+  String get displayName => userName.trim().isEmpty ? 'Unnamed player' : userName;
 
   factory AccountPreview.fromJson(Map<String, dynamic> json) {
     return AccountPreview(

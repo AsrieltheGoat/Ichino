@@ -39,7 +39,7 @@
       "problemMatcher": []
     },
     {
-      "label": "flutter run (Windows profile · 更流畅)",
+      "label": "flutter run (Windows profile · smoother performance)",
       "type": "shell",
       "command": "flutter run -d windows --profile",
       "options": {

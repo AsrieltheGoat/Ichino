@@ -16,7 +16,7 @@ enum IchinoUiStyle {
   googleEra,
   miuix;
 
-  // 旧配置仍以 material 保存默认风格。
+  // Legacy settings store the default style as material.
   static IchinoUiStyle parse(String value) =>
       value.trim().toLowerCase() == 'miuix' ? miuix : googleEra;
 }
@@ -86,7 +86,7 @@ class IchinoTheme {
   static String colorToHex(Color color) =>
       '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
 
-  /// Android 12+ 的 Monet 系统取色种子；其他平台、旧系统或读取失败时返回 null。
+  /// Monet seed color on Android 12+. Returns null on other platforms, older versions or read failure.
   static Future<Color?> systemAccentColor() async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
     try {
@@ -119,7 +119,7 @@ class IchinoTheme {
     );
   }
 
-  /// MiuiX 风格配色 → Material [ColorScheme]，供仍使用 Material 组件的地方保持一致。
+  /// Convert MiuiX colors to a Material [ColorScheme] for consistency across Material widgets.
   static ColorScheme _miuixScheme(Brightness brightness, Color seedColor) {
     final m = miuixColorsFromSeed(
       seed: seedColor,
@@ -643,7 +643,7 @@ class IchinoTheme {
     );
   }
 
-  /// 与 Google Era 主题使用同一主题色与当前明暗，供 MiuiX 组件读取。
+  /// Give MiuiX widgets the same theme color and brightness as Google Era.
   static MiuixThemeData miuix({
     required Brightness brightness,
     Color seedColor = defaultSeed,

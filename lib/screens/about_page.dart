@@ -24,22 +24,22 @@ class AboutPage extends StatelessWidget {
       mode: LaunchMode.externalApplication,
     );
     if (!context.mounted) return;
-    if (!ok) showIchinoSnack(context, '打开 GitHub 链接失败', error: true);
+    if (!ok) showIchinoSnack(context, 'Could not open GitHub link', error: true);
   }
 
   Future<void> _copy(BuildContext context, String text, String label) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!context.mounted) return;
-    showIchinoSnack(context, '$label已复制');
+    showIchinoSnack(context, 'Copied: $label');
   }
 
   Future<void> _showLicenseSummary(BuildContext context) {
     const bullets = <String>[
-      '可以出于任何目的运行本程序，无需付费。',
-      '可以阅读、研究并修改源代码。',
-      '可以重新分发原版或修改后的版本。',
-      '分发衍生作品时，必须以 GPL-3.0 开放对应源代码，并保留版权与许可声明。',
-      '本软件按“现状”提供，不附带任何明示或暗示的担保。',
+      'You can run this program for any purpose, free of charge.',
+      'You can read, study and modify the source code.',
+      'You can redistribute original or modified versions.',
+      'When distributing derivative works, provide the corresponding source code under GPL-3.0 and retain copyright and license notices.',
+      'This software is provided “as is”, without any express or implied warranty.',
     ];
     return showDialog<void>(
       context: context,
@@ -52,7 +52,7 @@ class AboutPage extends StatelessWidget {
             color: scheme.primary,
             size: 30,
           ),
-          title: const Text('GPL-3.0 许可证要点'),
+          title: const Text('GPL-3.0 license summary'),
           content: SizedBox(
             width: 520,
             child: SingleChildScrollView(
@@ -61,7 +61,7 @@ class AboutPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    '本项目采用 GPL-3.0 许可。',
+                    'This project is licensed under GPL-3.0.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       height: 1.6,
@@ -99,7 +99,7 @@ class AboutPage extends StatelessWidget {
                     ),
                   const SizedBox(height: 6),
                   Text(
-                    '完整文本以 LICENSE 和 GNU 官方页面为准：',
+                    'For the full terms, see LICENSE and the official GNU page:',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                       height: 1.5,
@@ -121,7 +121,7 @@ class AboutPage extends StatelessWidget {
           actions: <Widget>[
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('关闭'),
+              child: const Text('Close'),
             ),
           ],
         );
@@ -140,7 +140,7 @@ class AboutPage extends StatelessWidget {
             final wide = constraints.maxWidth >= 920;
             final license = _OpenSourceCard(
               onShowSummary: () => _showLicenseSummary(context),
-              onCopyLink: () => _copy(context, gplUrl, 'GPL-3.0 许可证链接'),
+              onCopyLink: () => _copy(context, gplUrl, 'GPL-3.0 license link'),
             );
             final resources = _ResourcesCard(
               onCopy: (text, label) => _copy(context, text, label),
@@ -232,7 +232,7 @@ class _AboutHero extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            '关于 Ichino',
+                            'About Ichino',
                             style: theme.textTheme.headlineMedium?.copyWith(
                               color: heroText,
                               fontWeight: era
@@ -260,7 +260,7 @@ class _AboutHero extends StatelessWidget {
                   children: <Widget>[
                     const _HeroBadge(
                       icon: Icons.sell_rounded,
-                      label: '版本 ${AboutPage.appVersion}',
+                      label: 'Version ${AboutPage.appVersion}',
                     ),
                     FutureBuilder<String>(
                       future: _commit,
@@ -359,7 +359,7 @@ class _OpenSourceCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('自由与开源', style: theme.textTheme.titleLarge),
+                    Text('Free and open source', style: theme.textTheme.titleLarge),
                     const SizedBox(height: 2),
                     Text(
                       'GNU General Public License v3.0',
@@ -381,18 +381,18 @@ class _OpenSourceCard extends StatelessWidget {
           _NoticeBox(
             icon: Icons.volunteer_activism_rounded,
             text:
-                '本项目完全免费且开源，采用 GPL-3.0 许可。'
-                '你可以使用、研究、修改和分发。',
+                'Ichino is free and open source, licensed under GPL-3.0. '
+                'You can use, study, modify and distribute it.',
             background: scheme.primaryContainer.withValues(alpha: 0.55),
             foreground: scheme.onPrimaryContainer,
           ),
           const SizedBox(height: 18),
-          const _AboutRow(label: '许可证', value: 'GPL-3.0'),
+          const _AboutRow(label: 'License', value: 'GPL-3.0'),
           const _AboutRow(
-            label: '再分发',
-            value: '分发本软件或衍生作品时，须遵守 GPL-3.0 条款，提供对应源代码并保留相同许可。',
+            label: 'Redistribution',
+            value: 'When distributing this software or derivative works, follow GPL-3.0, provide the corresponding source code and keep the same license.',
           ),
-          const _AboutRow(label: '完整文本', value: '项目根目录的 LICENSE 文件。'),
+          const _AboutRow(label: 'Full text', value: 'See LICENSE in the project root.'),
           const SizedBox(height: 4),
           Wrap(
             spacing: 10,
@@ -401,7 +401,7 @@ class _OpenSourceCard extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onShowSummary,
                 icon: const IchinoIcon(Icons.article_rounded, size: 18),
-                label: const Text('查看许可证要点'),
+                label: const Text('View license summary'),
               ),
             ],
           ),
@@ -439,10 +439,10 @@ class _ResourcesCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('资源与致谢', style: theme.textTheme.titleLarge),
+                    Text('Resources and credits', style: theme.textTheme.titleLarge),
                     const SizedBox(height: 2),
                     Text(
-                      '玩家头像与歌曲别名数据来自落雪查分器。',
+                      'Player icons and song aliases come from LXNS.',
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
@@ -453,36 +453,36 @@ class _ResourcesCard extends StatelessWidget {
           const SizedBox(height: 16),
           _ResourceTile(
             icon: Icons.code_rounded,
-            title: 'GitHub 仓库',
-            subtitle: 'Ichino 源代码与更新',
+            title: 'GitHub repository',
+            subtitle: 'Ichino source code and updates',
             url: AboutPage.githubUrl,
-            tooltip: '复制 GitHub 链接',
-            onCopy: () => onCopy(AboutPage.githubUrl, 'GitHub 链接'),
+            tooltip: 'Copy GitHub link',
+            onCopy: () => onCopy(AboutPage.githubUrl, 'GitHub link'),
             onOpen: onOpenGithub,
           ),
           const SizedBox(height: 10),
           _ResourceTile(
             icon: Icons.account_circle_rounded,
-            title: '玩家头像',
-            subtitle: '按账号的图标 ID 加载',
+            title: 'Player icons',
+            subtitle: 'Loaded using the account’s icon ID',
             url: AboutPage.iconResourceUrl,
-            tooltip: '复制头像资源地址',
-            onCopy: () => onCopy(AboutPage.iconResourceUrl, '头像资源地址'),
+            tooltip: 'Copy icon URL',
+            onCopy: () => onCopy(AboutPage.iconResourceUrl, 'Icon URL'),
           ),
           const SizedBox(height: 10),
           _ResourceTile(
             icon: Icons.library_music_rounded,
-            title: '歌曲别名',
-            subtitle: '搜索时读取，并缓存到本地',
+            title: 'Song aliases',
+            subtitle: 'Loaded during search and cached locally',
             url: AboutPage.aliasEndpoint,
-            tooltip: '复制歌曲别名接口地址',
-            onCopy: () => onCopy(AboutPage.aliasEndpoint, '歌曲别名接口地址'),
+            tooltip: 'Copy song alias API URL',
+            onCopy: () => onCopy(AboutPage.aliasEndpoint, 'Song alias API URL'),
           ),
           const SizedBox(height: 16),
           Divider(color: scheme.outlineVariant.withValues(alpha: 0.55)),
           const SizedBox(height: 14),
           Text(
-            '其他致谢',
+            'Additional thanks',
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
             ),
@@ -493,7 +493,7 @@ class _ResourcesCard extends StatelessWidget {
             runSpacing: 8,
             children: <Widget>[
               PillTag(label: 'Flutter', icon: Icons.flutter_dash),
-              PillTag(label: '落雪查分器', icon: Icons.favorite_rounded),
+              PillTag(label: 'LXNS', icon: Icons.favorite_rounded),
               PillTag(label: 'GPL-3.0', icon: Icons.code_rounded),
             ],
           ),
@@ -667,7 +667,7 @@ class _ResourceTile extends StatelessWidget {
           ),
           if (onOpen != null)
             IconButton(
-              tooltip: '打开 GitHub 仓库',
+              tooltip: 'Open GitHub repository',
               onPressed: onOpen,
               icon: const IchinoIcon(Icons.open_in_new_rounded, size: 18),
             ),

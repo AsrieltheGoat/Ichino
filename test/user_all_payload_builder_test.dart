@@ -397,7 +397,7 @@ void main() {
     expect((controller.gameClient as _FakeGameClient).logoutCalls, 1);
     expect(controller.isLoggedIn, isFalse);
     expect(controller.snapshot, isNull);
-    expect(result.message, contains('已自动退出登录'));
+    expect(result.message, contains('Logged out automatically'));
   });
 
   test('issuing a collectible already on server sends isNewItemList=0', () async {

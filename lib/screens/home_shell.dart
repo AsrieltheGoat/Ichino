@@ -138,7 +138,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                   Positioned(
                     top: 18,
-                    // 让出右上角 Inline 窗口胶囊（最小化 / 最大化 / 关闭）的位置。
+                    // Reserve space for the minimize, maximize and close buttons at the top right.
                     right: kCustomWindowFrame
                         ? kInlineChromeReservedWidth + 12
                         : 24,
@@ -177,27 +177,27 @@ class _HomeShellState extends State<HomeShell> {
           (
             icon: Icons.home_outlined,
             selectedIcon: Icons.home_rounded,
-            label: '总览',
+            label: 'Overview',
           ),
           (
             icon: Icons.card_giftcard_outlined,
             selectedIcon: Icons.card_giftcard_rounded,
-            label: '收藏品',
+            label: 'Collectibles',
           ),
           (
             icon: Icons.confirmation_number_outlined,
             selectedIcon: Icons.confirmation_number_rounded,
-            label: '票据',
+            label: 'Tickets',
           ),
           (
             icon: Icons.library_music_outlined,
             selectedIcon: Icons.library_music_rounded,
-            label: '歌曲',
+            label: 'Songs',
           ),
           (
             icon: Icons.grid_view_rounded,
             selectedIcon: Icons.grid_view_rounded,
-            label: '更多',
+            label: 'More',
           ),
         ];
     void selectDestination(int index) {
@@ -244,7 +244,7 @@ class _HomeShellState extends State<HomeShell> {
           AnimatedBuilder(
             animation: controller,
             builder: (context, _) => IconButton(
-              tooltip: '活动日志',
+              tooltip: 'Activity log',
               onPressed: _openLogs,
               icon: Badge(
                 isLabelVisible: controller.logs.isNotEmpty,
@@ -403,7 +403,7 @@ class _HomeShellState extends State<HomeShell> {
               children: <Widget>[
                 _NavButton(
                   icon: Icons.receipt_long_rounded,
-                  label: '活动日志 · ${controller.logs.length}',
+                  label: 'Activity log · ${controller.logs.length}',
                   selected: false,
                   onTap: _openLogs,
                 ),
@@ -455,7 +455,7 @@ class _HomeShellState extends State<HomeShell> {
                     ),
                   ),
                   IconButton(
-                    tooltip: '关闭菜单',
+                    tooltip: 'Close menu',
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const IchinoIcon(Icons.close_rounded),
                   ),
@@ -590,16 +590,16 @@ class _SideStatus extends StatelessWidget {
     final showProfile = active || (previewOnly && preview != null);
     final cooling = active && controller.inCooldown;
     final label = controller.busyLogout
-        ? '退出中 · 等待 2 秒'
+        ? 'Logging out · Wait 2 seconds'
         : previewOnly
-        ? (preview?.isLogin == true ? 'Preview 模式 · 正在游玩' : 'Preview 模式 · 只读')
+        ? (preview?.isLogin == true ? 'Preview · In play' : 'Preview · Read-only')
         : !active
-        ? '未登录'
+        ? 'Logged out'
         : cooling
-        ? '写入冷却 · ${formatCountdown(controller.cooldownRemaining)}'
+        ? 'Write cooldown · ${formatCountdown(controller.cooldownRemaining)}'
         : controller.ticketBlocked
-        ? '在线 · 票据拦截'
-        : '在线 · 可以发包';
+        ? 'Online · Tickets blocking writes'
+        : 'Online · Writes enabled';
     final dotColor = previewOnly
         ? scheme.tertiary
         : !active
@@ -633,7 +633,7 @@ class _SideStatus extends StatelessWidget {
                       Text(
                         snapshot?.userName ??
                             preview?.displayName ??
-                            '同步账号数据中…',
+                            'Syncing account data…',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: era ? FontWeight.w500 : FontWeight.w800,
                         ),

@@ -114,7 +114,7 @@ class GameClient {
       api,
       config.obfuscateParam,
     );
-    // 与 Ichino-master / 官方客户端保持一致的请求头。
+    // Match the request headers used by Ichino-master and the official client.
     final headers = <String, String>{
       'User-Agent': IchinoCipher.userAgent(
         api,
@@ -139,11 +139,11 @@ class GameClient {
           .post(Uri.parse(endpoint), headers: headers, body: payload)
           .timeout(timeout);
     } on TimeoutException {
-      throw ApiException('$api 请求超时（${timeout.inSeconds}s）', api: api);
+      throw ApiException('$api timed out after ${timeout.inSeconds}s', api: api);
     } on ApiException {
       rethrow;
     } on Object catch (error) {
-      throw ApiException('$api 请求异常：$error', api: api);
+      throw ApiException('$api request failed: $error', api: api);
     }
 
     final setCookie = response.headers['set-cookie'];
@@ -170,11 +170,11 @@ class GameClient {
       );
     }
 
-    // 参考实现会显式拦截空响应；否则 jsonDecode('') 只会给出难懂的
-    // “Unexpected end of input (at character 1)”。
+    // Check for empty responses explicitly, since jsonDecode('') only reports
+    // “Unexpected end of input (at character 1)”.
     if (response.bodyBytes.isEmpty) {
       throw ApiException(
-        '$api 返回空响应',
+        '$api returned an empty response',
         api: api,
         statusCode: response.statusCode,
       );
@@ -192,7 +192,7 @@ class GameClient {
       parsed = jsonDecode(decodedBody);
     } on Object catch (error) {
       throw ApiException(
-        '$api 响应解析失败：$error',
+        'Could not parse $api response: $error',
         api: api,
         statusCode: response.statusCode,
         details: snippet,
@@ -203,7 +203,7 @@ class GameClient {
       return parsed.map((key, value) => MapEntry(key.toString(), value));
     }
     throw ApiException(
-      '$api 响应格式异常',
+      'Invalid $api response format',
       api: api,
       statusCode: response.statusCode,
       details: snippet,
@@ -227,7 +227,7 @@ class GameClient {
   Future<LoginResult> login(AppConfig config, {int? nowSeconds}) async {
     final now = nowSeconds ?? DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
-    // isContinue 固定 false，genericFlag 固定 0，不随旧配置或界面更改。
+    // Keep isContinue false and genericFlag zero regardless of legacy settings or UI changes.
     final tokenLogin = config.accessCode.trim().isEmpty;
     final body = <String, dynamic>{
       'userId': config.userId,
@@ -250,7 +250,7 @@ class GameClient {
     final code = asInt(json['returnCode']);
     if (code != 1) {
       throw ApiException(
-        'UserLoginApi 返回 returnCode=$code',
+        'UserLoginApi returned returnCode=$code',
         api: 'UserLoginApi',
         details: jsonEncode(json),
       );

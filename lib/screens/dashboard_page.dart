@@ -23,10 +23,10 @@ class DashboardPage extends StatelessWidget {
         context,
         ok
             ? (controller.snapshot != null
-                  ? '登录成功，账号数据已同步；写入 60 秒后解锁'
-                  : '登录成功；写入 60 秒后解锁')
+                  ? 'Logged in and synced. Writes unlock in 60 seconds.'
+                  : 'Logged in. Writes unlock in 60 seconds.')
             : (controller.logs.isEmpty
-                  ? '登录失败'
+                  ? 'Login failed'
                   : controller.logs.first.message),
         error: !ok,
       );
@@ -43,14 +43,14 @@ class DashboardPage extends StatelessWidget {
     final String message;
     if (!ok) {
       message = controller.logs.isEmpty
-          ? '登录失败'
+          ? 'Login failed'
           : controller.logs.first.message;
     } else if (controller.isPreviewOnly) {
-      message = 'Preview 模式已加载（未发送 UserLoginApi）';
+      message = 'Preview loaded without calling UserLoginApi';
     } else {
       message = controller.snapshot != null
-          ? '登录成功，账号数据已同步；写入 60 秒后解锁'
-          : '登录成功；写入 60 秒后解锁';
+          ? 'Logged in and synced. Writes unlock in 60 seconds.'
+          : 'Logged in. Writes unlock in 60 seconds.';
     }
     showIchinoSnack(context, message, error: !ok);
   }
@@ -59,25 +59,25 @@ class DashboardPage extends StatelessWidget {
     if (controller.isPreviewOnly) {
       controller.clearPreview();
       if (!context.mounted) return;
-      showIchinoSnack(context, '已退出 Preview 模式');
+      showIchinoSnack(context, 'Exited preview mode');
       return;
     }
     final confirmed = await showIchinoConfirm(
       context,
-      title: '结束当前会话？',
-      body: '确认后等待 2 秒发送退出请求。',
-      confirmLabel: '等待 2 秒并退出',
+      title: 'End this session?',
+      body: 'The logout request will be sent 2 seconds after you confirm.',
+      confirmLabel: 'Log out in 2 seconds',
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
-    showIchinoSnack(context, '已开始退出流程，2 秒后发送退出请求');
+    showIchinoSnack(context, 'Logging out. The request will be sent in 2 seconds.');
     final ok = await controller.logout();
     if (!context.mounted) return;
     showIchinoSnack(
       context,
       ok
-          ? '退出成功'
-          : (controller.logs.isEmpty ? '退出失败' : controller.logs.first.message),
+          ? 'Logged out'
+          : (controller.logs.isEmpty ? 'Logout failed' : controller.logs.first.message),
       error: !ok,
     );
   }
@@ -87,7 +87,7 @@ class DashboardPage extends StatelessWidget {
     if (!context.mounted) return;
     showIchinoSnack(
       context,
-      ok ? '账号数据已同步' : (controller.logs.first.message),
+      ok ? 'Account data synced' : (controller.logs.first.message),
       error: !ok,
     );
   }
@@ -95,9 +95,9 @@ class DashboardPage extends StatelessWidget {
   Future<void> _destroyTickets(BuildContext context) async {
     final confirmed = await showIchinoConfirm(
       context,
-      title: '销毁未用完的非收藏品票据？',
-      body: '将 2倍 / 3倍 / 5倍票库存清零；成功后解除写入拦截。',
-      confirmLabel: '销毁票据',
+      title: 'Discard unused regular tickets?',
+      body: 'This clears all 2×, 3× and 5× tickets. Writes will resume once the tickets are cleared.',
+      confirmLabel: 'Discard tickets',
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
@@ -125,7 +125,7 @@ class DashboardPage extends StatelessWidget {
                   isPreviewOnly ? Icons.close_rounded : Icons.logout_rounded,
                   size: 18,
                 ),
-                label: Text(isPreviewOnly ? '退出预览' : '退出'),
+                label: Text(isPreviewOnly ? 'Exit preview' : 'Log out'),
               ),
               if (isLoggedIn)
                 FilledButton.icon(
@@ -134,7 +134,7 @@ class DashboardPage extends StatelessWidget {
                       : () => _refresh(context),
                   icon: const IchinoIcon(Icons.sync_rounded, size: 18),
                   label: Text(
-                    controller.snapshot == null ? '同步账号数据' : '刷新账号数据',
+                    controller.snapshot == null ? 'Sync account data' : 'Refresh account data',
                   ),
                 ),
             ],
@@ -205,7 +205,7 @@ class _HeroCard extends StatelessWidget {
     late Color statusFg;
     late Color statusBg;
     if (controller.busyLogout) {
-      statusLabel = '退出中';
+      statusLabel = 'Logging out';
       statusFg = extra.heroLemon;
       statusBg = extra.heroLemon.withValues(alpha: 0.18);
     } else if (previewOnly) {
@@ -213,15 +213,15 @@ class _HeroCard extends StatelessWidget {
       statusFg = extra.heroAccent;
       statusBg = extra.heroAccent.withValues(alpha: 0.18);
     } else if (!active) {
-      statusLabel = '未登录';
+      statusLabel = 'Logged out';
       statusFg = extra.heroLemon;
       statusBg = statusFg.withValues(alpha: 0.16);
     } else if (cooling) {
-      statusLabel = '写入冷却';
+      statusLabel = 'Write cooldown';
       statusFg = extra.heroAccent;
       statusBg = extra.heroAccent.withValues(alpha: 0.18);
     } else {
-      statusLabel = '在线';
+      statusLabel = 'Online';
       statusFg = extra.heroMint;
       statusBg = extra.heroMint.withValues(alpha: 0.16);
     }
@@ -234,25 +234,25 @@ class _HeroCard extends StatelessWidget {
     final String title;
     final String body;
     if (controller.busyLogout) {
-      title = '正在退出当前会话…';
+      title = 'Ending this session…';
       body = '';
     } else if (previewOnly) {
-      title = 'Preview 模式已加载。';
-      body = preview?.isLogin == true ? '账号当前正在游玩，仅展示玩家概要。' : '';
+      title = 'Preview loaded.';
+      body = preview?.isLogin == true ? 'This account is in play. Only the player summary is available.' : '';
     } else if (!active) {
-      title = '登录后开始。';
+      title = 'Log in to get started.';
       body = '';
     } else if (cooling) {
-      title = snapshot != null ? '账号数据已同步，写入冷却中。' : '正在同步账号数据，写入冷却中。';
+      title = snapshot != null ? 'Account synced. Write cooldown active.' : 'Syncing account data. Write cooldown active.';
       body = '';
     } else if (snapshot == null) {
-      title = '可以同步账号数据了。';
+      title = 'Ready to sync account data.';
       body = '';
     } else if (controller.ticketBlocked) {
-      title = '票据守卫已拦截写入。';
+      title = 'Unused tickets are blocking writes.';
       body = '';
     } else {
-      title = '一切就绪，开始调校。';
+      title = 'Ready to make changes.';
       body = '';
     }
 
@@ -314,9 +314,9 @@ class _HeroCard extends StatelessWidget {
                     children: <Widget>[left, const SizedBox(height: 22), panel],
                   );
                 }
-                // 不使用 IntrinsicHeight + stretch：左侧包含会换行的文案与 Wrap
-                // 标签时，内在高度可能比实际布局少一行，导致底部溢出。让 Row
-                // 按子项的自然高度布局即可稳定贴合。
+                // Avoid IntrinsicHeight with stretch here. When text and Wrap tags on the left
+                // wrap onto another line, the intrinsic height can be one line too short.
+                // Let Row size itself to its children to prevent overflow.
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
@@ -554,7 +554,7 @@ class _HeroLeft extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Text(
-                '等待 2 秒后退出',
+                'Logging out in 2 seconds',
                 style: theme.textTheme.labelLarge?.copyWith(color: cream),
               ),
             ],
@@ -577,7 +577,7 @@ class _HeroLeft extends StatelessWidget {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    '发包通道已解锁 · 写入前自动复查票据库存',
+                    'Writes enabled · Tickets are checked before each write',
                     style:
                         (compact
                                 ? theme.textTheme.labelMedium
@@ -593,7 +593,7 @@ class _HeroLeft extends StatelessWidget {
             style: actionStyle,
             onPressed: controller.busyRefresh ? null : onRefresh,
             icon: const IchinoIcon(Icons.sync_rounded, size: 18),
-            label: Text(controller.busyRefresh ? '同步中…' : '立即同步账号数据'),
+            label: Text(controller.busyRefresh ? 'Syncing…' : 'Sync now'),
           )
         else
           _loginAction(context, era, actionStyle, cream),
@@ -614,12 +614,12 @@ class _HeroLeft extends StatelessWidget {
               ),
               _HeroMeta(
                 icon: Icons.cloud_outlined,
-                label: host.isEmpty ? '自定义端点' : host,
+                label: host.isEmpty ? 'Custom endpoint' : host,
               ),
               if (snapshot != null)
                 _HeroMeta(
                   icon: Icons.update_rounded,
-                  label: '快照 ${formatDateTimeShort(snapshot.refreshedAt)}',
+                  label: 'Snapshot ${formatDateTimeShort(snapshot.refreshedAt)}',
                 ),
             ],
           ),
@@ -656,7 +656,7 @@ class _HeroLeft extends StatelessWidget {
                   : Icons.login_rounded,
               size: 18,
             ),
-      label: Text(controller.busyLogin ? '登录中…' : (preview ? '登录游戏服务器' : '登录')),
+      label: Text(controller.busyLogin ? 'Logging in…' : (preview ? 'Log in to game server' : 'Log in')),
     );
 
     return Wrap(
@@ -755,7 +755,7 @@ class _HeroRatingPanel extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '预览 Rating ${snapshot.previewRating}',
+            'Preview rating ${snapshot.previewRating}',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: extra.heroMint,
               fontWeight: FontWeight.w700,
@@ -769,19 +769,19 @@ class _HeroRatingPanel extends StatelessWidget {
               Expanded(
                 child: _PanelMetric(
                   value: '${snapshot.uniqueSongCount}',
-                  label: '歌曲',
+                  label: 'Songs',
                 ),
               ),
               Expanded(
                 child: _PanelMetric(
                   value: '${snapshot.collectionCount}',
-                  label: '收藏品',
+                  label: 'Collectibles',
                 ),
               ),
               Expanded(
                 child: _PanelMetric(
                   value: '${snapshot.partnerCount}',
-                  label: '伙伴',
+                  label: 'Partners',
                 ),
               ),
             ],
@@ -800,12 +800,12 @@ class _HeroRatingPanel extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            controller.busyRefresh ? '同步中' : '待同步',
+            controller.busyRefresh ? 'Syncing' : 'Pending',
             style: theme.textTheme.headlineSmall?.copyWith(color: cream),
           ),
           const SizedBox(height: 8),
           Text(
-            controller.busyRefresh ? '正在拉取账号数据…' : '点击「刷新账号数据」拉取玩家资料',
+            controller.busyRefresh ? 'Fetching account data…' : 'Select “Refresh account data” to load the player profile',
             style: theme.textTheme.bodyMedium?.copyWith(
               color: cream.withValues(alpha: 0.7),
               height: 1.45,
@@ -835,7 +835,7 @@ class _HeroRatingPanel extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Text(
-                  '秒',
+                  'sec',
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: cream.withValues(alpha: 0.7),
                   ),
@@ -845,12 +845,12 @@ class _HeroRatingPanel extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            '登录后的固定等待',
+            'Required wait after login',
             style: theme.textTheme.bodyMedium?.copyWith(color: cream),
           ),
           const SizedBox(height: 6),
           Text(
-            '这是发包前的硬性节奏，所有写入都会按这个时间解锁。',
+            'All writes unlock when the countdown ends.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: cream.withValues(alpha: 0.65),
               height: 1.5,
@@ -909,13 +909,13 @@ class _TicketBlockCard extends StatelessWidget {
   static String _name(int id) {
     switch (id) {
       case 2:
-        return '2倍票';
+        return '2× ticket';
       case 3:
-        return '3倍票';
+        return '3× ticket';
       case 5:
-        return '5倍票';
+        return '5× ticket';
       default:
-        return '票据 #$id';
+        return 'Ticket #$id';
     }
   }
 
@@ -948,7 +948,7 @@ class _TicketBlockCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      '发包已暂停：还有未用完的非收藏品票据',
+                      'Writes paused: unused regular tickets',
                       style: theme.textTheme.titleLarge?.copyWith(
                         color: scheme.onErrorContainer,
                       ),
@@ -958,7 +958,7 @@ class _TicketBlockCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                '账号上存在未消耗的 2倍 / 3倍 / 5倍票。写入前会再次读取票据库存；可先销毁这些票据，或回到游戏内用完后刷新。',
+                'You have unused 2×, 3× or 5× tickets. Inventory is checked before each write. Discard these tickets or use them in the game and refresh.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onErrorContainer.withValues(alpha: 0.82),
                   height: 1.5,
@@ -988,7 +988,7 @@ class _TicketBlockCard extends StatelessWidget {
             ),
             onPressed: controller.busyWrite ? null : onDestroy,
             icon: const IchinoIcon(Icons.delete_sweep_rounded, size: 18),
-            label: Text(controller.busyWrite ? '正在销毁…' : '销毁票据'),
+            label: Text(controller.busyWrite ? 'Discarding…' : 'Discard tickets'),
           );
           if (!wide) {
             return Column(
@@ -1021,7 +1021,7 @@ class PreviewAccountCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final healthy = preview.banState == 0;
     final tags = <Widget>[
-      PillTag(label: '玩家 ${preview.displayName}', icon: Icons.person_rounded),
+      PillTag(label: 'Player: ${preview.displayName}', icon: Icons.person_rounded),
       PillTag(label: 'userID ${preview.userId}', icon: Icons.badge_outlined),
       PillTag(
         label: 'Rating ${preview.playerRating}',
@@ -1030,13 +1030,13 @@ class PreviewAccountCard extends StatelessWidget {
         background: scheme.primaryContainer.withValues(alpha: 0.7),
       ),
       PillTag(
-        label: preview.isNetMember ? '网络会员' : '非网络会员',
+        label: preview.isNetMember ? 'Network member' : 'Non-member',
         icon: Icons.card_membership_rounded,
       ),
       if (preview.isInherit)
-        const PillTag(label: '继承账号', icon: Icons.account_tree_rounded),
+        const PillTag(label: 'Transferred account', icon: Icons.account_tree_rounded),
       PillTag(
-        label: healthy ? '账号正常' : '封禁状态 ${preview.banState}',
+        label: healthy ? 'Account in good standing' : 'Ban status: ${preview.banState}',
         icon: healthy ? Icons.verified_user_rounded : Icons.gpp_bad_rounded,
         foreground: healthy ? scheme.secondary : scheme.error,
         background:
@@ -1045,12 +1045,12 @@ class PreviewAccountCard extends StatelessWidget {
       ),
       if (preview.lastLoginDate.isNotEmpty)
         PillTag(
-          label: '最后登录 ${preview.lastLoginDate}',
+          label: 'Last login: ${preview.lastLoginDate}',
           icon: Icons.history_rounded,
         ),
       if (preview.lastPlayDate.isNotEmpty)
         PillTag(
-          label: '最后游玩 ${preview.lastPlayDate}',
+          label: 'Last played: ${preview.lastPlayDate}',
           icon: Icons.sports_esports_rounded,
         ),
     ];
@@ -1073,13 +1073,13 @@ class PreviewAccountCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('Preview 账号概要', style: theme.textTheme.titleLarge),
+                    Text('Account preview', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),
               const SizedBox(width: 10),
               PillTag(
-                label: '只读',
+                label: 'Read-only',
                 icon: Icons.lock_outline_rounded,
                 foreground: scheme.tertiary,
                 background: scheme.tertiaryContainer.withValues(alpha: 0.7),
@@ -1120,32 +1120,32 @@ class AccountStatGrid extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final tiles = <Widget>[
       StatTile(
-        label: '玩家 Rating',
+        label: 'Player rating',
         value: '${snapshot.playerRating}',
         icon: Icons.bolt_rounded,
         accent: scheme.primary,
-        caption: '预览 Rating ${snapshot.previewRating}',
+        caption: 'Preview rating ${snapshot.previewRating}',
       ),
       StatTile(
-        label: '舞里程',
+        label: 'mai-Miles',
         value: '${snapshot.point}',
         icon: Icons.explore_rounded,
         accent: scheme.secondary,
-        caption: '累计 totalPoint ${snapshot.totalPoint}',
+        caption: 'Total: ${snapshot.totalPoint}',
       ),
       StatTile(
-        label: '歌曲成绩',
+        label: 'Song scores',
         value: '${snapshot.musicCount}',
         icon: Icons.library_music_rounded,
         accent: scheme.tertiary,
-        caption: '覆盖 ${snapshot.uniqueSongCount} 首歌曲',
+        caption: 'Songs played: ${snapshot.uniqueSongCount}',
       ),
       StatTile(
-        label: '收藏品 / 旅行伙伴',
+        label: 'Collectibles / Partners',
         value: '${snapshot.collectionCount} / ${snapshot.partnerCount}',
         icon: Icons.auto_awesome_rounded,
         accent: const Color(0xFF1F4BFF),
-        caption: '姓名框 · 称号 · 头像 · 背景 / 搭档',
+        caption: 'Nameplates · Titles · Icons · Backgrounds / Partners',
       ),
     ];
     return LayoutBuilder(
@@ -1198,12 +1198,12 @@ class _ActivityCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('最近活动', style: theme.textTheme.titleLarge),
-                    if (!era) Text('操作与请求记录', style: theme.textTheme.bodySmall),
+                    Text('Recent activity', style: theme.textTheme.titleLarge),
+                    if (!era) Text('Actions and requests', style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
-              TextButton(onPressed: onMore, child: const Text('全部日志')),
+              TextButton(onPressed: onMore, child: const Text('All logs')),
             ],
           ),
           const SizedBox(height: 16),
@@ -1226,7 +1226,7 @@ class _ActivityCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '还没有活动记录',
+                    'No activity yet',
                     style: era
                         ? theme.textTheme.bodyMedium?.copyWith(
                             color: scheme.onSurfaceVariant,

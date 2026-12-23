@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-/// Flutter 在打包资源时运行，应用只需读取生成的六位提交号。
+/// Flutter runs this when bundling assets. The app reads the generated six-character commit ID.
 void main(List<String> arguments) {
   String pathFor(String flag) => arguments
       .singleWhere((arg) => arg.startsWith(flag))
@@ -24,13 +24,13 @@ void main(List<String> arguments) {
       final lines = const LineSplitter().convert(git.stdout as String);
       if (git.exitCode == 0 && lines.isNotEmpty) {
         commit = lines.first;
-        // 切换分支和在当前分支上提交时，都需要重新打包此资源。
+        // Rebuild this asset when switching branches or committing on the current branch.
         if (lines case [_, final head, final commonDir, final ref]) {
           inputs.addAll([head, '$commonDir/$ref', '$commonDir/packed-refs']);
         }
       }
     } on ProcessException {
-      // 构建机没有 Git 时使用 CI 提供的提交号或资源默认值。
+      // If Git is unavailable, use the CI commit ID or the default asset value.
     }
   }
 

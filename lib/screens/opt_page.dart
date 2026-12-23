@@ -34,12 +34,12 @@ class _OptPageState extends State<OptPage> {
   Future<void> _download() async {
     final raw = _url.text.trim();
     if (raw.isEmpty) {
-      _snack('请填写 OPT 下载地址', error: true);
+      _snack('Enter an OPT download URL', error: true);
       return;
     }
     final uri = Uri.tryParse(raw);
     if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
-      _snack('OPT 下载地址需为 http/https URL', error: true);
+      _snack('Use an HTTP or HTTPS URL for the OPT download', error: true);
       return;
     }
     final result = await controller.downloadAndUnpackOpt(raw);
@@ -63,14 +63,14 @@ class _OptPageState extends State<OptPage> {
 
   Future<void> _pickLocal() async {
     final picked = await FilePicker.pickFile(
-      dialogTitle: '选择本地 .opt 文件',
+      dialogTitle: 'Choose a local .opt file',
       type: FileType.custom,
       allowedExtensions: <String>['opt'],
     );
     if (picked == null) return;
     final path = picked.path;
     if (path == null) {
-      _snack('未取得本地文件路径', error: true);
+      _snack('Could not get the local file path', error: true);
       return;
     }
     final result = await controller.unpackLocalOpt(File(path));
@@ -91,28 +91,28 @@ class _OptPageState extends State<OptPage> {
         ? result.header.gameId
         : result.header.optionCode;
     _snack(
-      '${local ? '本地 OPT 已解包' : 'OPT 已解包'}：$code · ${result.fileCount} 个文件',
+      '${local ? 'Local OPT extracted' : 'OPT extracted'}: $code · ${result.fileCount} files',
     );
     final A000Mapping mapping;
     try {
       mapping = await OptMappingExtractor.extract(Directory(result.outputPath));
     } on Object catch (error) {
-      controller.addLog(LogLevel.warning, 'OPT mapping 读取失败', '$error');
+      controller.addLog(LogLevel.warning, 'Could not read OPT mapping', '$error');
       return;
     }
     if (!mounted || mapping.isEmpty) return;
     final summary = describeOptMapping(mapping);
     final confirmed = await showIchinoConfirm(
       context,
-      title: '加入 Ichino Mapping？',
-      body: '此 OPT 包含：$summary。\n加入后会与现有 Ichino Mapping 合并。',
-      confirmLabel: '加入 Ichino Mapping',
+      title: 'Add to Ichino Mapping?',
+      body: 'This OPT contains: $summary.\nThese entries will merge with the existing Ichino Mapping.',
+      confirmLabel: 'Add to Ichino Mapping',
     );
     if (!confirmed || !mounted) return;
     final ok = await controller.importOptMapping(mapping);
     if (!mounted) return;
     _snack(
-      ok ? '已加入 Ichino Mapping：$summary' : controller.logs.first.message,
+      ok ? 'Added to Ichino Mapping: $summary' : controller.logs.first.message,
       error: !ok,
     );
   }
@@ -125,7 +125,7 @@ class _OptPageState extends State<OptPage> {
   Future<void> _copy(String text, String label) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    _snack('$label 已复制');
+    _snack('Copied: $label');
   }
 
   @override
@@ -164,10 +164,10 @@ class _OptPageState extends State<OptPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('获取 OPT', style: theme.textTheme.titleLarge),
+                    Text('Get OPT', style: theme.textTheme.titleLarge),
                     const SizedBox(height: 2),
                     Text(
-                      '保存到 ichino_opt/ 并自动解包',
+                      'Save to ichino_opt/ and extract automatically',
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
@@ -181,7 +181,7 @@ class _OptPageState extends State<OptPage> {
             enabled: !busy,
             keyboardType: TextInputType.url,
             decoration: const InputDecoration(
-              labelText: 'OPT 下载地址',
+              labelText: 'OPT download URL',
               hintText: 'https://example.com/SDGB_A061_20261216000000_0.opt',
               prefixIcon: IchinoIcon(Icons.link_rounded),
             ),
@@ -201,17 +201,17 @@ class _OptPageState extends State<OptPage> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const IchinoIcon(Icons.cloud_download_rounded, size: 20),
-                label: Text(busy ? '处理中…' : '下载并自动解包'),
+                label: Text(busy ? 'Processing…' : 'Download and extract'),
               ),
               OutlinedButton.icon(
                 onPressed: busy ? null : _downloadFromDelivery,
                 icon: const IchinoIcon(Icons.auto_awesome_rounded, size: 18),
-                label: const Text('从 PowerOn 自动获取'),
+                label: const Text('Get from PowerOn'),
               ),
               OutlinedButton.icon(
                 onPressed: busy ? null : _pickLocal,
                 icon: const IchinoIcon(Icons.folder_open_rounded, size: 18),
-                label: const Text('选择本地 .opt 文件'),
+                label: const Text('Choose a local .opt file'),
               ),
             ],
           ),
@@ -232,7 +232,7 @@ class _OptPageState extends State<OptPage> {
                       Expanded(
                         child: Text(
                           controller.optPhase.isEmpty
-                              ? '准备中…'
+                              ? 'Preparing…'
                               : controller.optPhase,
                           style: theme.textTheme.titleSmall,
                         ),
@@ -255,9 +255,9 @@ class _OptPageState extends State<OptPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    fraction == null && controller.optPhase.contains('解包')
-                        ? '已写出 ${formatBytes(controller.optCurrent)}'
-                        : '已接收 ${formatBytes(controller.optCurrent)}${controller.optTotal != null ? ' / ${formatBytes(controller.optTotal!)}' : ''}',
+                    fraction == null && controller.optPhase.contains('Extracting')
+                        ? 'Written: ${formatBytes(controller.optCurrent)}'
+                        : 'Received: ${formatBytes(controller.optCurrent)}${controller.optTotal != null ? ' / ${formatBytes(controller.optTotal!)}' : ''}',
                     style: theme.textTheme.bodySmall,
                   ),
                 ],
@@ -292,10 +292,10 @@ class _OptPageState extends State<OptPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('解包完成', style: theme.textTheme.titleLarge),
+                    Text('Extraction complete', style: theme.textTheme.titleLarge),
                     const SizedBox(height: 2),
                     Text(
-                      'game_id ${header.gameId} · option 代码 $code · 第 ${header.sequenceNumber} 段 · 构建时间 ${header.builtAt}',
+                      'game_id ${header.gameId} · Option code $code · Part ${header.sequenceNumber} · Built ${header.builtAt}',
                       style: theme.textTheme.bodySmall,
                     ),
                   ],
@@ -304,15 +304,15 @@ class _OptPageState extends State<OptPage> {
               PillTag(
                 icon: Icons.inventory_2_rounded,
                 label:
-                    '${result.fileCount} 个文件 / ${formatBytes(result.totalBytes)}',
+                    '${result.fileCount} files / ${formatBytes(result.totalBytes)}',
                 foreground: scheme.onSecondaryContainer,
                 background: scheme.surfaceContainerLowest,
               ),
             ],
           ),
           const SizedBox(height: 18),
-          _resultRow(context, '解包目录', result.outputPath, copyLabel: '解包目录'),
-          _resultRow(context, '下载文件', result.savedFile.path, copyLabel: '文件路径'),
+          _resultRow(context, 'Output folder', result.outputPath, copyLabel: 'Output folder'),
+          _resultRow(context, 'Downloaded file', result.savedFile.path, copyLabel: 'File path'),
           const SizedBox(height: 6),
           Container(
             width: double.infinity,
@@ -332,7 +332,7 @@ class _OptPageState extends State<OptPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '将目录重命名为 $code，放到 Package/Sinmai_Data/StreamingAssets/。已解包 ${result.directoryCount} 个子目录、${result.fileCount} 个文件。',
+                    'Rename the folder to $code and move it to Package/Sinmai_Data/StreamingAssets/. Extracted ${result.directoryCount} subfolders and ${result.fileCount} files.',
                     style: theme.textTheme.bodyMedium?.copyWith(height: 1.55),
                   ),
                 ),
@@ -382,7 +382,7 @@ class _OptPageState extends State<OptPage> {
               ),
             ),
             IconButton(
-              tooltip: '复制$copyLabel',
+              tooltip: 'Copy: $copyLabel',
               onPressed: () => _copy(value, copyLabel),
               icon: const IchinoIcon(Icons.copy_rounded, size: 19),
             ),

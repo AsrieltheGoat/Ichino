@@ -75,10 +75,10 @@ class AppConfig {
   final String placeName;
   final String token;
 
-  /// 固定为 false，不随配置或界面更改。
+  /// Always false, regardless of configuration or UI settings.
   bool get isContinue => false;
 
-  /// 固定为 0，不随配置或界面更改。
+  /// Always zero, regardless of configuration or UI settings.
   int get genericFlag => 0;
 
   final bool usePowerOn;
@@ -98,10 +98,10 @@ class AppConfig {
   /// system / light / dark
   final String themeMode;
 
-  /// 主题种子色，6 位十六进制 RGB，例如 `#1F4BFF`。
+  /// Theme seed color as six hexadecimal RGB digits, e.g. `#1F4BFF`.
   final String themeColor;
 
-  /// 界面风格：material / miuix。
+  /// Interface style: material / miuix.
   final String uiStyle;
 
   static String normalizeUiStyle(
@@ -276,7 +276,7 @@ class AppConfig {
   static AppConfig parseCompatibleText(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) {
-      throw const FormatException('配置内容为空');
+      throw const FormatException('Configuration is empty');
     }
     String jsonText;
     if (trimmed.startsWith('{')) {
@@ -286,12 +286,12 @@ class AppConfig {
       try {
         jsonText = utf8.decode(base64Decode(compact));
       } on FormatException {
-        throw const FormatException('配置不是有效的 JSON 或 Base64');
+        throw const FormatException('Configuration must be valid JSON or Base64');
       }
     }
     final decoded = jsonDecode(jsonText);
     if (decoded is! Map) {
-      throw const FormatException('配置格式无效');
+      throw const FormatException('Invalid configuration format');
     }
     final map = decoded.cast<String, dynamic>();
     if (map.containsKey('titleServerUrl') ||
@@ -453,9 +453,9 @@ class AppConfig {
 
   bool get hasAccount => userId > 0 && accessCode.trim().isNotEmpty;
 
-  /// 扫码登录签的是**完整 Keychip**（例如 `A63E-01C30471007`），游戏服务器那边
-  /// 才用 11 位短码。按 Ichino-master 的约定：前 4 位 + 连字符 + 余下 + placeId。
-  /// 只填了 11 位短码也能还原；不足 11 位视为未配置。
+  /// QR login signs the **full Keychip** (e.g. `A63E-01C30471007`). Only the game server
+  /// uses the 11-character code. Ichino-master uses the first four characters, a hyphen, the rest and placeId.
+  /// Reconstruct it from the short code. Treat fewer than 11 characters as missing.
   String get fullKeychipId {
     final raw = clientId.replaceAll(RegExp(r'[\s\-]'), '').toUpperCase();
     if (raw.length < 11) return '';
@@ -487,39 +487,39 @@ class AppConfig {
   List<String> connectionErrors({bool requireAccount = true}) {
     final errors = <String>[];
     if (!isValidHttpUrl(serverBaseUrl)) {
-      errors.add('服务器端点需要是有效的 http/https 地址');
+      errors.add('Enter a valid HTTP or HTTPS server URL');
     }
     final keyBytes = utf8.encode(aesKey).length;
     if (keyBytes != 32) {
-      errors.add('AES Key 按 UTF-8 编码后需为 32 字节（当前 $keyBytes）');
+      errors.add('AES key must be 32 bytes in UTF-8 (currently $keyBytes)');
     }
     final ivBytes = utf8.encode(aesIv).length;
     if (ivBytes != 16) {
-      errors.add('AES IV 按 UTF-8 编码后需为 16 字节（当前 $ivBytes）');
+      errors.add('AES IV must be 16 bytes in UTF-8 (currently $ivBytes)');
     }
     if (obfuscateParam.isEmpty) {
-      errors.add('ObfuscateParam 需填写');
+      errors.add('ObfuscateParam is required');
     }
     if (httpHeaderEncryption.isEmpty) {
-      errors.add('DefaultHttpHeaderEncryption 需填写');
+      errors.add('DefaultHttpHeaderEncryption is required');
     }
     if (requireAccount && !hasAccount) {
-      errors.add('请填写 userId 与 accessCode');
+      errors.add('Enter userId and accessCode');
     }
     if (clientId.trim().isEmpty) {
-      errors.add('clientId（Keychip 短码）需填写');
+      errors.add('clientId (short Keychip code) is required');
     }
     if (themeMode != 'system' && themeMode != 'light' && themeMode != 'dark') {
-      errors.add('主题模式无效');
+      errors.add('Invalid theme mode');
     }
     return errors;
   }
 
-  /// 扫码登录只依赖连接参数与 Keychip，不需要预先填写 userId/accessCode。
+  /// QR login needs only connection settings and the Keychip. userId and accessCode can be blank.
   List<String> qrConnectionErrors() {
     final errors = connectionErrors(requireAccount: false);
     if (clientId.trim().isNotEmpty && fullKeychipId.isEmpty) {
-      errors.add('clientId（Keychip 短码）至少 11 位，才能用于扫码登录');
+      errors.add('QR login requires a clientId (short Keychip code) of at least 11 characters');
     }
     return errors;
   }

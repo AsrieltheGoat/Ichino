@@ -165,30 +165,30 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('[協]Love You'));
     await tester.pump();
-    expect(find.text('宴会场'), findsOneWidget);
+    expect(find.text('Utage'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '猫歌');
     await tester.pump();
     expect(find.text('ネコ日和。'), findsWidgets);
-    expect(find.text('猫日和、猫歌'), findsOneWidget);
+    expect(find.text('猫日和, 猫歌'), findsOneWidget);
     expect(find.text('12.6'), findsOneWidget);
     expect(find.text('13.7'), findsOneWidget);
     expect(find.text('14.0'), findsOneWidget);
 
     service.pending.completeError(const FormatException('unavailable'));
     await tester.pumpAndSettle();
-    expect(find.text('拟合定数加载失败'), findsOneWidget);
+    expect(find.text('Fitted constant failed to load'), findsOneWidget);
     expect(find.text('13.7'), findsOneWidget);
-    await tester.tap(find.text('重试'));
+    await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(find.text('12.96'), findsOneWidget);
     expect(find.text('13.46'), findsOneWidget);
     expect(find.text('13.90'), findsNothing);
     await tester.enterText(find.byType(TextField), 'no match');
     await tester.pump();
-    expect(find.text('没有匹配的歌曲'), findsOneWidget);
-    await tester.tap(find.byTooltip('清空搜索'));
+    expect(find.text('No matching songs'), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
     await tester.pump();
-    expect(find.text('2 首歌曲'), findsOneWidget);
+    expect(find.text('2 songs'), findsOneWidget);
     expect(tester.takeException(), isNull);
   }, variant: styles);
 }

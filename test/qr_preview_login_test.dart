@@ -288,7 +288,7 @@ void main() {
       expect(controller.session?.userId, 123456789);
       expect(controller.session?.accessCode, '');
       expect(controller.session?.loginId, 88);
-      expect(controller.writeBlockedReason(), contains('60 秒'));
+      expect(controller.writeBlockedReason(), contains('60 seconds'));
     },
   );
 
@@ -317,17 +317,17 @@ void main() {
       expect(game.lastLoginConfig?.accessCode, '');
       expect(game.lastLoginConfig?.token, 'aime-token');
 
-      // 登录后立即拉取账号数据，头像与玩家信息无需等待冷却结束。
+      // Fetch account data immediately after login so the player icon and profile appear during cooldown.
       expect(repository.fetchCalls, 1);
       expect(controller.snapshot, isNotNull);
       expect(controller.snapshot?.userName, '测试玩家');
       expect(controller.snapshot?.userIconId, 321);
-      expect(controller.logs.any((log) => log.title == '账号数据已同步'), isTrue);
+      expect(controller.logs.any((log) => log.title == 'Account data synced'), isTrue);
 
-      // 冷却期间 Get 请求不受限制。
+      // Get requests still work during cooldown.
       expect(await controller.refreshSnapshot(), isTrue);
       expect(repository.fetchCalls, 2);
-      expect(controller.writeBlockedReason(), contains('60 秒'));
+      expect(controller.writeBlockedReason(), contains('60 seconds'));
     },
   );
 
@@ -352,7 +352,7 @@ void main() {
       expect(controller.isLoggedIn, isFalse);
       expect(controller.isPreviewOnly, isTrue);
       expect(controller.preview?.isLogin, isTrue);
-      expect(controller.logs.first.title, '检测到账号正在游玩，因此仅加载 Preview 概要。');
+      expect(controller.logs.first.title, 'This account is in play. Only the preview was loaded.');
       expect(controller.writeBlockedReason(), contains('Preview'));
     },
   );
@@ -364,7 +364,7 @@ void main() {
         errorId: 57,
         userId: -1,
         token: '',
-        message: '登录被拒（errorID=57）：二维码已失效或已被使用',
+        message: 'Login rejected (errorID=57): QR code expired or already used',
       );
     final game = _FakeGameClient();
     final controller = await _boot(aime: aime, game: game);
@@ -378,11 +378,11 @@ void main() {
     expect(controller.isLoggedIn, isFalse);
     expect(controller.isPreviewOnly, isFalse);
     expect(controller.config.userId, 0);
-    expect(controller.logs.first.title, '扫码登录失败');
+    expect(controller.logs.first.title, 'QR login failed');
   });
 
   test('invalid QR format is reported before any game request', () async {
-    final aime = _FakeAimeClient()..error = const FormatException('二维码内容长度不对');
+    final aime = _FakeAimeClient()..error = const FormatException('QR data length is incorrect');
     final game = _FakeGameClient();
     final controller = await _boot(aime: aime, game: game);
     addTearDown(controller.dispose);
@@ -391,8 +391,8 @@ void main() {
 
     expect(ok, isFalse);
     expect(game.calls, isEmpty);
-    expect(controller.logs.first.title, '二维码解析失败');
-    expect(controller.logs.first.message, contains('二维码内容长度'));
+    expect(controller.logs.first.title, 'Could not parse QR code');
+    expect(controller.logs.first.message, contains('QR data length'));
   });
 
   test(
@@ -430,6 +430,6 @@ void main() {
     expect(controller.preview, isNull);
     expect(controller.isPreviewOnly, isFalse);
     expect(controller.isLoggedIn, isFalse);
-    expect(controller.writeBlockedReason(), '尚未登录，请先在「总览」登录');
+    expect(controller.writeBlockedReason(), 'Log in from Overview first');
   });
 }

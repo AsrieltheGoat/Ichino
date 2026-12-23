@@ -62,7 +62,7 @@ class OptService {
   }) async {
     final uri = Uri.tryParse(url.trim());
     if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
-      throw const OptFormatException('OPT 下载地址需为有效的 http/https URL');
+      throw const OptFormatException('Enter a valid HTTP or HTTPS download URL for the OPT file');
     }
     final workspace = await workspaceDir();
     final rawSegment = uri.pathSegments.isNotEmpty
@@ -81,10 +81,10 @@ class OptService {
     try {
       response = await _http.send(request).timeout(const Duration(seconds: 60));
     } on TimeoutException {
-      throw const OptFormatException('OPT 下载连接超时');
+      throw const OptFormatException('OPT download connection timed out');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw OptFormatException('OPT 下载 HTTP ${response.statusCode}');
+      throw OptFormatException('OPT download: HTTP ${response.statusCode}');
     }
     final total = response.contentLength;
     final sink = savedFile.openWrite();
@@ -95,7 +95,7 @@ class OptService {
       )) {
         sink.add(chunk);
         received += chunk.length;
-        onProgress?.call('下载 OPT', received, total);
+        onProgress?.call('Downloading OPT', received, total);
       }
     } finally {
       await sink.flush();
@@ -108,7 +108,7 @@ class OptService {
       savedFile,
       outputDir,
       onProgress: (bytes) {
-        onProgress?.call('解包 OPT', bytes, null);
+        onProgress?.call('Extracting OPT', bytes, null);
       },
     );
     return OptOperationResult(
@@ -127,7 +127,7 @@ class OptService {
     OptProgressCallback? onProgress,
   }) async {
     if (!await input.exists()) {
-      throw const OptFormatException('选择的 OPT 文件不存在');
+      throw const OptFormatException('The selected OPT file does not exist');
     }
     final parent = input.parent;
     final baseName = _cleanBaseName(input.uri.pathSegments.last);
@@ -137,7 +137,7 @@ class OptService {
     final unpacked = await OptUnpacker.unpack(
       input,
       outputDir,
-      onProgress: (bytes) => onProgress?.call('解包 OPT', bytes, null),
+      onProgress: (bytes) => onProgress?.call('Extracting OPT', bytes, null),
     );
     final length = await input.length();
     return OptOperationResult(

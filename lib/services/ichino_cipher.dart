@@ -59,7 +59,7 @@ class IchinoCipher {
     final bytes = Uint8List.fromList(utf8.encode(value));
     if (bytes.length != expected) {
       throw CipherException(
-        '$label 按 UTF-8 编码后应为 $expected 字节，实际 ${bytes.length} 字节',
+        '$label must be $expected bytes in UTF-8; got ${bytes.length} bytes',
       );
     }
     return bytes;
@@ -92,11 +92,11 @@ class IchinoCipher {
     if (data.isEmpty) return data;
     final pad = data.last;
     if (pad < 1 || pad > 16 || pad > data.length) {
-      throw const CipherException('AES/PKCS7 响应填充无效');
+      throw const CipherException('Invalid AES/PKCS7 response padding');
     }
     for (var i = data.length - pad; i < data.length; i++) {
       if (data[i] != pad) {
-        throw const CipherException('AES/PKCS7 响应填充无效');
+        throw const CipherException('Invalid AES/PKCS7 response padding');
       }
     }
     return Uint8List.sublistView(data, 0, data.length - pad);
@@ -117,7 +117,7 @@ class IchinoCipher {
     List<int> input,
   ) {
     if (input.length % blockSize != 0) {
-      throw const CipherException('AES 密文长度需为 16 的倍数');
+      throw const CipherException('AES ciphertext length must be a multiple of 16');
     }
     return _unpadPkcs7(_cbc(false, key, iv, Uint8List.fromList(input)));
   }
@@ -131,7 +131,7 @@ class IchinoCipher {
     bool encrypt = false,
   }) {
     if (input.length % blockSize != 0) {
-      throw const CipherException('fscrypt 页长度需为 16 的倍数');
+      throw const CipherException('fscrypt page length must be a multiple of 16');
     }
     return _cbc(encrypt, key, iv, Uint8List.fromList(input));
   }
@@ -161,7 +161,7 @@ class IchinoCipher {
     final iv = _keyBytes(config.aesIv, 16, 'AES IV');
     final plain = aesCbcPkcs7Decrypt(key, iv, cipherBytes);
     if (plain.length < 6) {
-      throw const CipherException('响应帧长度不足');
+      throw const CipherException('Response frame too short');
     }
     final framed = plain.sublist(2, plain.length - 4);
     final inflated = ZLibDecoder(raw: true).convert(framed);

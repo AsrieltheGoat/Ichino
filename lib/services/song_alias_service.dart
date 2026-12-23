@@ -42,10 +42,10 @@ class SongAliasService {
           .get(Uri.parse(endpoint))
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {
-      throw TimeoutException('歌曲别名请求超时');
+      throw TimeoutException('Song alias request timed out');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw FormatException('歌曲别名 HTTP ${response.statusCode}');
+      throw FormatException('Song aliases: HTTP ${response.statusCode}');
     }
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     return parse(decoded);

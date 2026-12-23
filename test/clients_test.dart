@@ -213,7 +213,7 @@ void main() {
                 .having(
                   (e) => e.message,
                   'message',
-                  contains('UserLoginApi 返回空响应'),
+                  contains('UserLoginApi returned an empty response'),
                 )
                 .having((e) => e.statusCode, 'statusCode', 200),
           ),

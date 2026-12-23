@@ -140,9 +140,9 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('一切就绪，开始调校。'), findsOneWidget);
+      expect(find.text('Ready to make changes.'), findsOneWidget);
       expect(find.text('ID 134967694'), findsOneWidget);
-      expect(find.text('快照 12-17 00:08:11'), findsOneWidget);
+      expect(find.text('Snapshot 12-17 00:08:11'), findsOneWidget);
       expect(tester.takeException(), isNull, reason: 'overflow at $size');
     }
   });

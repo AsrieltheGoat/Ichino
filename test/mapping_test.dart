@@ -16,7 +16,7 @@ void main() {
     expect(mapping.collectionFor(2).length, 3643);
     expect(mapping.collectionFor(3).length, 1289);
     expect(mapping.collectionFor(11).length, 439);
-    expect(mapping.collectionLabels[2], '称号');
+    expect(mapping.collectionLabels[2], 'Title');
     expect(mapping.partnerById(12)?.name, 'ラズ');
     expect(mapping.songById(11911)?.name, 'Overdose');
     expect(mapping.songs.where((song) => song.lockType != 0).length, 33);

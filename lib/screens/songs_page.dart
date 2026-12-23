@@ -33,7 +33,7 @@ class _SongsPageState extends State<SongsPage> {
   Future<void> _addCustomId() async {
     final parsed = int.tryParse(_customId.text.trim());
     if (parsed == null || parsed <= 0) {
-      await showErrorSnack(context, '自定义歌曲 ID 需为正整数', controller);
+      await showErrorSnack(context, 'Custom song ID must be a positive integer', controller);
       return;
     }
     setState(() {
@@ -44,11 +44,11 @@ class _SongsPageState extends State<SongsPage> {
 
   Future<void> _unlock() async {
     if (_selected.isEmpty) {
-      await showErrorSnack(context, '请先选择至少一首歌曲', controller);
+      await showErrorSnack(context, 'Select at least one song', controller);
       return;
     }
     if (!_base && !_master && !_remaster) {
-      await showErrorSnack(context, '请至少开启一种解锁类型', controller);
+      await showErrorSnack(context, 'Enable at least one unlock type', controller);
       return;
     }
     await runWrite(
@@ -141,7 +141,7 @@ class _SongsPageState extends State<SongsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('解锁设置', style: theme.textTheme.titleLarge),
+                    Text('Unlock settings', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),
@@ -151,7 +151,7 @@ class _SongsPageState extends State<SongsPage> {
           _modeTile(
             context,
             icon: Icons.lock_open_rounded,
-            label: '本体 / 隐藏曲',
+            label: 'Base / hidden songs',
             value: _base,
             owned: ownedBase.length,
             onChanged: (value) => setState(() => _base = value),
@@ -160,7 +160,7 @@ class _SongsPageState extends State<SongsPage> {
           _modeTile(
             context,
             icon: Icons.workspace_premium_rounded,
-            label: 'Master 难度',
+            label: 'Master difficulty',
             value: _master,
             owned: ownedMaster.length,
             onChanged: (value) => setState(() => _master = value),
@@ -169,7 +169,7 @@ class _SongsPageState extends State<SongsPage> {
           _modeTile(
             context,
             icon: Icons.auto_awesome_rounded,
-            label: 'Re:Master 难度',
+            label: 'Re:Master difficulty',
             value: _remaster,
             owned: ownedRemaster.length,
             onChanged: (value) => setState(() => _remaster = value),
@@ -183,8 +183,8 @@ class _SongsPageState extends State<SongsPage> {
             ],
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              labelText: '自定义歌曲 ID',
-              helperText: '可填写 mapping 未收录的歌曲 ID',
+              labelText: 'Custom song ID',
+              helperText: 'You can enter a song ID missing from the mapping',
             ),
           ),
           const SizedBox(height: 8),
@@ -193,7 +193,7 @@ class _SongsPageState extends State<SongsPage> {
             child: OutlinedButton.icon(
               onPressed: _customId.text.trim().isEmpty ? null : _addCustomId,
               icon: const IchinoIcon(Icons.add_rounded, size: 18),
-              label: const Text('加入已选'),
+              label: const Text('Add to selection'),
             ),
           ),
           const SizedBox(height: 16),
@@ -207,15 +207,15 @@ class _SongsPageState extends State<SongsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  '已选 ${_selected.length} 首',
+                  'Selected: ${_selected.length}',
                   style: theme.textTheme.titleSmall,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   _selected.isEmpty
-                      ? '从右侧歌曲库勾选，或在上方填写自定义 ID。'
-                      : _selected.take(6).map((id) => _songName(id)).join('、') +
-                            (_selected.length > 6 ? ' 等' : ''),
+                      ? 'Choose songs from the library or enter a custom ID above.'
+                      : _selected.take(6).map((id) => _songName(id)).join(', ') +
+                            (_selected.length > 6 ? ' and more' : ''),
                   style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
@@ -229,12 +229,12 @@ class _SongsPageState extends State<SongsPage> {
             child: FilledButton.icon(
               onPressed: canIssue && _selected.isNotEmpty ? _unlock : null,
               icon: const IchinoIcon(Icons.lock_open_rounded, size: 20),
-              label: Text(controller.busyWrite ? '写入中…' : '解锁所选歌曲'),
+              label: Text(controller.busyWrite ? 'Writing…' : 'Unlock selected songs'),
             ),
           ),
           const SizedBox(height: 10),
           Text(
-            '只解锁歌曲，不修改成绩。',
+            'Unlocks songs without changing scores.',
             style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
           ),
         ],
@@ -281,7 +281,7 @@ class _SongsPageState extends State<SongsPage> {
                 Text(label, style: theme.textTheme.titleSmall),
                 if (owned > 0) ...<Widget>[
                   const SizedBox(height: 2),
-                  Text('账号已持有 $owned 条', style: theme.textTheme.labelSmall),
+                  Text('Already owned: $owned', style: theme.textTheme.labelSmall),
                 ],
               ],
             ),
@@ -311,7 +311,7 @@ class _SongsPageState extends State<SongsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('歌曲库', style: theme.textTheme.titleLarge),
+                    Text('Song library', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),

@@ -3,19 +3,19 @@ import 'dart:math';
 
 import '../models/app_config.dart';
 
-/// 组装 `UpsertUserAllApi` 请求包。
+/// Build the `UpsertUserAllApi` request.
 ///
-/// 参考 Ichino-master 的 `UserAllPayloadBuilder`：
-///   * `userData` / `userOption` / `userRating` 需要按客户端上行规则清洗，
-///     不能把 GetUser*Api 返回的原始字段全部回传，否则服务器可能静默丢弃整包；
-///   * `userItemList` 等列表必须配套 `isNew*List` 字符串，逐行对应：
-///     `'1'` 表示服务器没有该主键（插入），`'0'` 表示已有（更新）。
+/// Based on `UserAllPayloadBuilder` in Ichino-master:
+///   * Filter `userData`, `userOption` and `userRating` according to client upload rules.
+///     Sending all raw GetUser*Api fields may cause the server to silently discard the request.
+///   * Lists such as `userItemList` need an `isNew*List` string with one flag per row:
+///     `'1'` for a missing primary key (insert), `'0'` for an existing one (update).
 class UserAllPayloadBuilder {
   const UserAllPayloadBuilder(this.config);
 
   final AppConfig config;
 
-  /// 与参考实现一致的占位曲目（eaquira settings 默认值）。
+  /// Placeholder song from the reference implementation (eaquira settings default).
   static const int placeholderMusicId = 11538;
 
   static int _asInt(Object? value) {
@@ -81,7 +81,7 @@ class UserAllPayloadBuilder {
 
   static String _formatPlayDateTime(DateTime dt) => '${_formatDateTime(dt)}.0';
 
-  /// "1.60.00" -> 1060000。
+  /// "1.60.00" -> 1060000.
   static int _convertVersionNumber(String version) {
     final parts = version.split('.');
     if (parts.length != 3) return 1053000;
@@ -92,7 +92,7 @@ class UserAllPayloadBuilder {
     return major * 1000000 + minor * 1000 + patch;
   }
 
-  /// 参考实现的占位 `musicData`。
+  /// Placeholder `musicData` from the reference implementation.
   static Map<String, dynamic> placeholderMusicData({int? musicId}) =>
       <String, dynamic>{
         'musicId': musicId ?? placeholderMusicId,
@@ -147,8 +147,8 @@ class UserAllPayloadBuilder {
       _shanghaiFromUnixSeconds(loginDateTime),
     );
 
-    // 参考实现：GetUserDataApi 返回的部分字段不能出现在 UpsertUserAll 的
-    // userData 中，否则服务器会静默丢弃整包处理。
+    // Exclude certain GetUserDataApi fields from UpsertUserAll userData,
+    // or the server will silently discard the entire request.
     final newUserData = _cloneMap(rawUserData)
       ..remove('friendCode')
       ..remove('nameplateId')
@@ -277,8 +277,8 @@ class UserAllPayloadBuilder {
       'isNewKaleidxScopeList': '',
     };
 
-    // 这些列表没有逐行 isNew 标志，服务器按整表处理；只有成功从服务器读到
-    // 当前值时才回填，避免把空列表写回去清空用户数据。
+    // These lists lack per-row isNew flags, so the server replaces entire tables.
+    // Include them only after a successful read to avoid clearing user data with empty lists.
     if (userAll.containsKey('userChargeList')) {
       upsertUserAll['userChargeList'] = _mapList(userAll['userChargeList'])
           .map(
@@ -445,7 +445,7 @@ class UserAllPayloadBuilder {
     return playlog;
   }
 
-  /// 替换 `userItemList` 并写入与行数一一对应的 `isNewItemList`。
+  /// Replace `userItemList` and write one `isNewItemList` flag per row.
   void applyItemListPatch(
     Map<String, dynamic> packet, {
     required List<Map<String, dynamic>> items,
@@ -459,7 +459,7 @@ class UserAllPayloadBuilder {
         newFlags ?? List<String>.filled(items.length, '1').join();
   }
 
-  /// 替换 `userMusicDetailList` 并写入与行数一一对应的 `isNewMusicDetailList`。
+  /// Replace `userMusicDetailList` and write one `isNewMusicDetailList` flag per row.
   void applyMusicDetailPatch(
     Map<String, dynamic> packet, {
     required List<Map<String, dynamic>> musicDetails,
@@ -473,8 +473,8 @@ class UserAllPayloadBuilder {
         newFlags ?? List<String>.filled(musicDetails.length, '1').join();
   }
 
-  /// 对比服务器基线快照与修改后的道具列表，只返回需要上行的行：
-  /// 新增行标志 `'1'`，有变化的已有行标志 `'0'`。
+  /// Compare items with the server snapshot and return only rows to upload:
+  /// `'1'` for new rows and `'0'` for changed rows.
   static ({List<Map<String, dynamic>> items, String flags}) diffItemList({
     required List<Map<String, dynamic>> baseline,
     required List<Map<String, dynamic>> current,
@@ -499,7 +499,7 @@ class UserAllPayloadBuilder {
     return (items: items, flags: flags.toString());
   }
 
-  /// 对比音乐成绩列表（主键 `(musicId, level)`），返回变更行与新增/更新标志。
+  /// Compare scores by `(musicId, level)` and return changed rows with insert/update flags.
   static ({List<Map<String, dynamic>> items, String flags}) diffMusicDetails({
     required List<Map<String, dynamic>> baseline,
     required List<Map<String, dynamic>> current,

@@ -10,7 +10,7 @@
       "flutterMode": "debug"
     },
     {
-      "name": "Ichino (Windows profile · 更流畅)",
+      "name": "Ichino (Windows profile · smoother performance)",
       "cwd": "${workspaceFolder}",
       "request": "launch",
       "type": "dart",

@@ -10,7 +10,7 @@ class QrLoginRequest {
   final bool previewMode;
 }
 
-/// 点击登录后弹出的二维码登录框：输入二维码解析内容，并选择是否走 Preview 模式。
+/// The login dialog accepts decoded QR data and offers optional preview mode.
 Future<QrLoginRequest?> showQrLoginDialog(
   BuildContext context, {
   String initialValue = '',
@@ -76,7 +76,7 @@ class _QrLoginDialogState extends State<_QrLoginDialog> {
         color: theme.colorScheme.primary,
         size: 30,
       ),
-      title: const Text('扫码登录'),
+      title: const Text('QR login'),
       content: SizedBox(
         width: 520,
         child: SingleChildScrollView(
@@ -97,8 +97,8 @@ class _QrLoginDialogState extends State<_QrLoginDialog> {
                   letterSpacing: 0.3,
                 ),
                 decoration: InputDecoration(
-                  labelText: '二维码解析内容',
-                  hintText: '粘贴二维码串（SGWC…），或二维码链接',
+                  labelText: 'QR code data',
+                  hintText: 'Paste the QR string (SGWC…) or URL',
                   helperMaxLines: 2,
                   errorText: errorText,
                   errorMaxLines: 2,
@@ -110,7 +110,7 @@ class _QrLoginDialogState extends State<_QrLoginDialog> {
                 value: _previewMode,
                 onChanged: (value) =>
                     setState(() => _previewMode = value ?? false),
-                title: const Text('Preview 模式'),
+                title: const Text('Preview mode'),
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
                 dense: true,
@@ -123,11 +123,11 @@ class _QrLoginDialogState extends State<_QrLoginDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: const Text('Cancel'),
         ),
         FilledButton(
           onPressed: _canSubmit ? _submit : null,
-          child: const Text('登录'),
+          child: const Text('Log in'),
         ),
       ],
     );

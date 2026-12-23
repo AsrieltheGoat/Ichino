@@ -30,25 +30,25 @@ class _TicketsPageState extends State<TicketsPage> {
   String _ticketKindLabel(String kind) {
     switch (kind) {
       case 'Paid':
-        return '付费';
+        return 'Paid';
       case 'Event':
-        return '活动';
+        return 'Event';
       case 'Free':
-        return '免费';
+        return 'Free';
       case 'Link':
-        return '联动';
+        return 'Collaboration';
       case 'ShopWeekly':
-        return '每周商店';
+        return 'Weekly shop';
       case 'ShopChara':
-        return '伙伴商店';
+        return 'Partner shop';
       default:
-        return '其他';
+        return 'Other';
     }
   }
 
   String _ticketMeta(TicketInfo ticket) {
     final parts = <String>[_ticketKindLabel(ticket.kindName)];
-    if (ticket.maxCount > 0) parts.add('上限 ${ticket.maxCount}');
+    if (ticket.maxCount > 0) parts.add('Limit: ${ticket.maxCount}');
     return parts.join(' · ');
   }
 
@@ -62,19 +62,19 @@ class _TicketsPageState extends State<TicketsPage> {
   Future<void> _selectCollectionTicket() async {
     final mapping = controller.mapping;
     if (mapping == null) {
-      showErrorSnack(context, 'mapping 尚未加载完成', controller);
+      showErrorSnack(context, 'Mapping is still loading', controller);
       return;
     }
     final picked = await showSearchPicker<TicketInfo>(
       context,
-      title: '选择收藏品票据',
+      title: 'Choose a collectible ticket',
       items: mapping.collectionTickets,
       labelOf: (ticket) => ticket.detail,
       subtitleOf: _ticketMeta,
       searchTextOf: (ticket) =>
           '${ticket.id} ${ticket.detail} ${_ticketKindLabel(ticket.kindName)}',
       badgeOf: (ticket) => '#${ticket.id}',
-      hintText: '搜索票据名称、ID…',
+      hintText: 'Search tickets by name or ID…',
     );
     if (picked != null && mounted) {
       setState(() {
@@ -99,20 +99,20 @@ class _TicketsPageState extends State<TicketsPage> {
     if (custom.isNotEmpty) {
       final parsed = int.tryParse(custom);
       if (parsed == null) {
-        await showErrorSnack(context, '自定义票据 ID 需为正整数', controller);
+        await showErrorSnack(context, 'Custom ticket ID must be a positive integer', controller);
         return;
       }
       ticketId = parsed;
     } else if (_collectionTicket != null) {
       ticketId = _collectionTicket!.id;
     } else {
-      await showErrorSnack(context, '请先选择收藏品票据，或填写自定义 ID', controller);
+      await showErrorSnack(context, 'Choose a collectible ticket or enter a custom ID', controller);
       return;
     }
     if (kStandardTicketIds.contains(ticketId)) {
       await showErrorSnack(
         context,
-        'id 2 / 3 / 5 属于非收藏品票据，请在左侧普通票据通道发送',
+        'Use Regular tickets for IDs 2, 3 and 5.',
         controller,
       );
       return;
@@ -130,9 +130,9 @@ class _TicketsPageState extends State<TicketsPage> {
   Future<void> _destroyTickets() async {
     final confirmed = await showIchinoConfirm(
       context,
-      title: '销毁未用完的非收藏品票据？',
-      body: '将 2倍 / 3倍 / 5倍票库存清零；成功后解除写入拦截。',
-      confirmLabel: '销毁票据',
+      title: 'Discard unused regular tickets?',
+      body: 'This clears all 2×, 3× and 5× tickets. Writes will resume once the tickets are cleared.',
+      confirmLabel: 'Discard tickets',
       destructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -142,13 +142,13 @@ class _TicketsPageState extends State<TicketsPage> {
   String _standardName(int id) {
     switch (id) {
       case 2:
-        return '2倍票';
+        return '2× ticket';
       case 3:
-        return '3倍票';
+        return '3× ticket';
       case 5:
-        return '5倍票';
+        return '5× ticket';
       default:
-        return '票据 #$id';
+        return 'Ticket #$id';
     }
   }
 
@@ -209,7 +209,7 @@ class _TicketsPageState extends State<TicketsPage> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  '未用完的 2倍 / 3倍 / 5倍票会拦截写入；销毁后即可继续。',
+                  'Unused 2×, 3× or 5× tickets block writes. Discard them to continue.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     height: 1.55,
@@ -241,7 +241,7 @@ class _TicketsPageState extends State<TicketsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('普通票据', style: theme.textTheme.titleLarge),
+                    Text('Regular tickets', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),
@@ -284,14 +284,14 @@ class _TicketsPageState extends State<TicketsPage> {
                     color: scheme.primary,
                   ),
                   const SizedBox(width: 10),
-                  Text('每次 1 张', style: theme.textTheme.bodyMedium),
+                  Text('1 at a time', style: theme.textTheme.bodyMedium),
                 ],
               ),
             ),
             action: FilledButton.icon(
               onPressed: canIssue ? _issueStandard : null,
               icon: const IchinoIcon(Icons.add_card_rounded, size: 18),
-              label: Text(controller.busyWrite ? '写入中…' : '发送'),
+              label: Text(controller.busyWrite ? 'Writing…' : 'Send'),
             ),
           ),
         ],
@@ -320,7 +320,7 @@ class _TicketsPageState extends State<TicketsPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text('收藏品票据', style: theme.textTheme.titleLarge),
+                    Text('Collectible tickets', style: theme.textTheme.titleLarge),
                   ],
                 ),
               ),
@@ -346,7 +346,7 @@ class _TicketsPageState extends State<TicketsPage> {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text('尚未选择', style: theme.textTheme.bodyMedium),
+                        child: Text('None selected', style: theme.textTheme.bodyMedium),
                       ),
                     ],
                   )
@@ -392,7 +392,7 @@ class _TicketsPageState extends State<TicketsPage> {
             child: OutlinedButton.icon(
               onPressed: _selectCollectionTicket,
               icon: const IchinoIcon(Icons.travel_explore_rounded, size: 18),
-              label: const Text('从 mapping 选择'),
+              label: const Text('Browse mapping'),
             ),
           ),
           const SizedBox(height: 12),
@@ -408,15 +408,15 @@ class _TicketsPageState extends State<TicketsPage> {
               }
             },
             decoration: const InputDecoration(
-              labelText: '自定义票据 ID（可留空）',
-              helperText: '填写后优先使用此 ID',
+              labelText: 'Custom ticket ID (optional)',
+              helperText: 'Overrides the selection above',
             ),
           ),
           const SizedBox(height: 14),
           ResponsiveActionRow(
             first: QuantityStepper(
               controller: _collectionQuantity,
-              label: '发放数量',
+              label: 'Quantity to grant',
             ),
             action: FilledButton.icon(
               style: FilledButton.styleFrom(
@@ -425,7 +425,7 @@ class _TicketsPageState extends State<TicketsPage> {
               ),
               onPressed: canIssue ? _issueCollection : null,
               icon: const IchinoIcon(Icons.card_giftcard_rounded, size: 18),
-              label: Text(controller.busyWrite ? '写入中…' : '发送'),
+              label: Text(controller.busyWrite ? 'Writing…' : 'Send'),
             ),
           ),
         ],
@@ -535,13 +535,13 @@ class _BlockingTicketCard extends StatelessWidget {
   String _name(int id) {
     switch (id) {
       case 2:
-        return '2倍票';
+        return '2× ticket';
       case 3:
-        return '3倍票';
+        return '3× ticket';
       case 5:
-        return '5倍票';
+        return '5× ticket';
       default:
-        return '票据 #$id';
+        return 'Ticket #$id';
     }
   }
 
@@ -575,7 +575,7 @@ class _BlockingTicketCard extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        '账号内还有未用完的非收藏品票据，发包已暂停',
+                        'Writes paused because you have unused regular tickets',
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: scheme.onErrorContainer,
                         ),
@@ -608,7 +608,7 @@ class _BlockingTicketCard extends StatelessWidget {
             ),
             onPressed: busy ? null : onDestroy,
             icon: const IchinoIcon(Icons.delete_sweep_rounded, size: 18),
-            label: Text(busy ? '正在处理…' : '销毁票据'),
+            label: Text(busy ? 'Processing…' : 'Discard tickets'),
           ),
         ],
       ),

@@ -24,13 +24,13 @@ class OptDeliveryInstruction {
   final Map<String, String> raw;
 }
 
-/// 按 amdaemon 的 netdeliver 流程获取 OPT 下载指令（DLI）。
+/// Fetch OPT download instructions (DLI) using the amdaemon netdeliver flow.
 ///
-/// 1. POST `net/delivery/instruction`，正文是 urlencoded 的
-///    `title_id=...&title_ver=...&client_id=...&token=...`；
-/// 2. 响应与 PowerOn 同款 AES 加密：前 16 字节是 IV，解密后丢弃前 16 字节；
-/// 3. 得到 `result=1&uri=<DLI 地址>` 后再 GET DLI；DLI 的 `optimage` 内含
-///    `dfl` / `wfl` 下载列表。
+/// 1. POST to `net/delivery/instruction` with the URL-encoded body
+///    `title_id=...&title_ver=...&client_id=...&token=...`;
+/// 2. The response uses PowerOn AES framing: the first 16 bytes are the IV. Discard the first 16 decrypted bytes.
+/// 3. On `result=1&uri=<DLI URL>`, GET the DLI. Its `optimage` contains
+///    the `dfl` / `wfl` download lists.
 class OptDeliveryClient {
   OptDeliveryClient({http.Client? httpClient})
     : _http = httpClient ?? http.Client();
@@ -67,7 +67,7 @@ class OptDeliveryClient {
         ? config.powerOnKeyChipId.trim()
         : config.clientId.trim();
     if (clientId.isEmpty) {
-      throw const OptDeliveryException('获取下载指令需要 KeyChipID');
+      throw const OptDeliveryException('KeyChipID is required to fetch download instructions');
     }
     final token = int.tryParse(config.token.trim()) ?? 0;
     final body =
@@ -86,22 +86,22 @@ class OptDeliveryClient {
           )
           .timeout(const Duration(seconds: 15));
     } on TimeoutException {
-      throw const OptDeliveryException('获取下载指令超时');
+      throw const OptDeliveryException('Download instruction request timed out');
     } on Object catch (error) {
-      throw OptDeliveryException('获取下载指令异常：$error');
+      throw OptDeliveryException('Download instruction request failed: $error');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw OptDeliveryException('获取下载指令 HTTP ${response.statusCode}');
+      throw OptDeliveryException('Download instructions: HTTP ${response.statusCode}');
     }
     final text = _decryptResponse(response.bodyBytes);
     final fields = PowerOnClient.parseBody(text);
     final result = int.tryParse(fields['result'] ?? '') ?? 0;
     if (result != 1) {
-      throw OptDeliveryException('获取下载指令失败：result=$result（无可用下载指令）');
+      throw OptDeliveryException('Could not fetch download instructions: result=$result (none available)');
     }
     final uri = (fields['uri'] ?? '').trim();
     if (uri.isEmpty || uri.toLowerCase() == 'null') {
-      throw const OptDeliveryException('下载指令没有返回 DLI 地址');
+      throw const OptDeliveryException('Download instructions did not include a DLI URL');
     }
     return OptDeliveryInstruction(uri: uri, raw: fields);
   }
@@ -110,9 +110,9 @@ class OptDeliveryClient {
     AppConfig config, {
     void Function(String phase, int current, int? total)? onProgress,
   }) async {
-    onProgress?.call('获取下载指令', 0, null);
+    onProgress?.call('Fetching download instructions', 0, null);
     final instruction = await requestInstruction(config);
-    onProgress?.call('下载 DLI', 0, null);
+    onProgress?.call('Downloading DLI', 0, null);
     late final http.Response response;
     try {
       response = await _http
@@ -125,18 +125,18 @@ class OptDeliveryClient {
           )
           .timeout(const Duration(seconds: 30));
     } on TimeoutException {
-      throw const OptDeliveryException('下载 DLI 超时');
+      throw const OptDeliveryException('DLI download timed out');
     } on Object catch (error) {
-      throw OptDeliveryException('下载 DLI 异常：$error');
+      throw OptDeliveryException('DLI download failed: $error');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw OptDeliveryException('下载 DLI HTTP ${response.statusCode}');
+      throw OptDeliveryException('DLI download: HTTP ${response.statusCode}');
     }
     final text = utf8.decode(response.bodyBytes, allowMalformed: true);
-    onProgress?.call('解析 DLI', 0, null);
+    onProgress?.call('Parsing DLI', 0, null);
     final urls = parseOptionUrls(text);
     if (urls.isEmpty) {
-      throw const OptDeliveryException('DLI 中没有找到 OPT 下载地址');
+      throw const OptDeliveryException('No OPT download URL found in DLI');
     }
     return urls;
   }
@@ -148,7 +148,7 @@ class OptDeliveryClient {
       final optionImage = _findValue(decoded, 'optimage');
       _collectUrls(optionImage ?? decoded, found);
     } on Object {
-      // DLI 也可能是 INI 文本（dliOpt.ini），继续走 INI 解析。
+      // DLI may also be INI text (dliOpt.ini). Try the INI parser next.
     }
     if (found.isEmpty) {
       final lines = text.split(RegExp(r'\r?\n'));
@@ -239,7 +239,7 @@ class OptDeliveryClient {
 
   static String _decryptResponse(Uint8List data) {
     if (data.length < 32 || data.length % 16 != 0) {
-      throw const OptDeliveryException('下载指令响应长度异常');
+      throw const OptDeliveryException('Invalid download instruction response length');
     }
     late Uint8List decrypted;
     try {
@@ -249,13 +249,13 @@ class OptDeliveryClient {
         data,
       );
     } on Object catch (error) {
-      throw OptDeliveryException('下载指令响应解密失败：$error');
+      throw OptDeliveryException('Could not decrypt download instructions: $error');
     }
     final payload = _pkcs7Unpad(decrypted.sublist(16));
     try {
       return utf8.decode(payload);
     } on Object catch (error) {
-      throw OptDeliveryException('下载指令响应解码失败：$error');
+      throw OptDeliveryException('Could not decode download instructions: $error');
     }
   }
 
