@@ -165,87 +165,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  macos:
-    name: macOS app
-    needs: checks
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build macOS release
-        run: flutter build macos --release
-
-      - name: Package .app
-        run: |
-          set -euo pipefail
-          APP_PATH="$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)"
-          test -n "$APP_PATH"
-          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" ichino-macos.zip
-
-      - name: Upload macOS zip
-        uses: actions/upload-artifact@v4
-        with:
-          name: ichino-macos
-          path: ichino-macos.zip
-          if-no-files-found: error
-          retention-days: 14
-
-  ios:
-    name: iOS unsigned IPA
-    needs: checks
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build iOS release without codesign
-        run: flutter build ios --release --no-codesign
-
-      - name: Package unsigned IPA
-        run: |
-          set -euo pipefail
-          test -d build/ios/iphoneos/Runner.app
-          cd build/ios/iphoneos
-          rm -rf Payload
-          mkdir -p Payload
-          cp -R Runner.app Payload/
-          zip -qry "$GITHUB_WORKSPACE/ichino-ios-unsigned.ipa" Payload
-
-      - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: ichino-ios-unsigned-ipa
-          path: ichino-ios-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 14
-
   release:
     name: GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [android, windows, linux, macos, ios]
+    needs: [android, windows, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

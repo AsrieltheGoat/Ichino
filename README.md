@@ -83,11 +83,9 @@ Source archive: `dist\Ichino-2.0.0-source.zip`
 
 The workflow is defined in [.github/workflows/build.yml](.github/workflows/build.yml).
 
-- Pushes to `main` or `master`, pull requests and manual `workflow_dispatch` runs trigger `flutter analyze`, `flutter test` and release builds for all five platforms. The workflow uploads the builds as artifacts.
+- Pushes to `main` or `master`, pull requests and manual `workflow_dispatch` runs trigger `flutter analyze`, `flutter test` and release builds for Android, Windows and Linux. The workflow uploads the builds as artifacts.
 - Pushing a `v*` tag creates a GitHub Release after all builds pass, with these files attached:
   - `ichino-android.apk`
   - `ichino-windows-x64.zip`
   - `ichino-linux-x64.tar.gz`
-  - `ichino-macos.zip`
-  - `ichino-ios-unsigned.ipa`
-- Android, Windows and Linux release builds lack production signing. The iOS build is unsigned. The macOS build lacks Developer ID signing and notarization. Configure signing secrets for each platform before public distribution.
+- Android, Windows and Linux release builds lack production signing. Configure signing secrets for each platform before public distribution.
