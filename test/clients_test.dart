@@ -487,7 +487,7 @@ void main() {
       accessCode: '',
     ).connectionErrors();
     expect(errors, isNotEmpty);
-    expect(errors.join(), contains('AES Key'));
+    expect(errors.join(), contains('AES key'));
     expect(errors.join(), contains('AES IV'));
     expect(_config.connectionErrors(), isEmpty);
   });

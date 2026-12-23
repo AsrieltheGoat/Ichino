@@ -297,6 +297,10 @@ class _HomeShellState extends State<HomeShell> {
                           : destinations[i].icon,
                     ),
                     label: destinations[i].label,
+                    labelWidget: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(destinations[i].label, maxLines: 1),
+                    ),
                   ),
               ],
             )
