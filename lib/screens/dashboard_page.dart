@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../models/account_preview.dart';
 import '../models/log_entry.dart';
+import '../services/card_login_client.dart';
 import '../state/app_controller.dart';
 import '../theme/ichino_theme.dart';
 import '../utils/format.dart';
+import '../widgets/card_login_dialog.dart';
 import '../widgets/google_era.dart';
 import '../widgets/ichino_widgets.dart';
 import '../widgets/pickers.dart';
@@ -15,7 +17,7 @@ class DashboardPage extends StatelessWidget {
 
   final AppController controller;
 
-  Future<void> _login(BuildContext context) async {
+  Future<void> _login(BuildContext context, CardMethod? method) async {
     if (controller.isPreviewOnly) {
       final ok = await controller.loginFromPreview();
       if (!context.mounted) return;
@@ -33,12 +35,21 @@ class DashboardPage extends StatelessWidget {
       return;
     }
 
-    final request = await showQrLoginDialog(context);
-    if (request == null || !context.mounted) return;
-    final ok = await controller.loginWithQr(
-      request.qrContent,
-      previewMode: request.previewMode,
-    );
+    final bool ok;
+    if (method == null) {
+      final request = await showQrLoginDialog(context);
+      if (request == null || !context.mounted) return;
+      ok = await controller.loginWithQr(
+        request.qrContent,
+        previewMode: request.previewMode,
+      );
+    } else {
+      final input = await showCardLoginDialog(
+        context, method, controller.config.cardEndpoint,
+      );
+      if (input == null || !context.mounted) return;
+      ok = await controller.loginWithCard(input.card, previewMode: input.previewMode);
+    }
     if (!context.mounted) return;
     final String message;
     if (!ok) {
@@ -143,7 +154,7 @@ class DashboardPage extends StatelessWidget {
         ],
         _HeroCard(
           controller: controller,
-          onLogin: () => _login(context),
+          onLogin: (method) => _login(context, method),
           onRefresh: () => _refresh(context),
         ),
         if (controller.preview != null) ...<Widget>[
@@ -179,7 +190,7 @@ class _HeroCard extends StatelessWidget {
   });
 
   final AppController controller;
-  final VoidCallback onLogin;
+  final ValueChanged<CardMethod?> onLogin;
   final VoidCallback onRefresh;
 
   @override
@@ -403,7 +414,7 @@ class _HeroLeft extends StatelessWidget {
   final double progress;
   final Duration remaining;
   final bool snapshotReady;
-  final VoidCallback onLogin;
+  final ValueChanged<CardMethod?> onLogin;
   final VoidCallback onRefresh;
 
   @override
@@ -643,7 +654,7 @@ class _HeroLeft extends StatelessWidget {
     final preview = controller.isPreviewOnly;
     final button = FilledButton.icon(
       style: style,
-      onPressed: controller.busyLogin ? null : onLogin,
+      onPressed: controller.busyLogin ? null : () => onLogin(null),
       icon: controller.busyLogin
           ? const SizedBox(
               width: 16,
@@ -663,7 +674,20 @@ class _HeroLeft extends StatelessWidget {
       spacing: 12,
       runSpacing: 10,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: [button],
+      children: [
+        if (!preview && !controller.busyLogin)
+          for (final method in [CardMethod.banapass, CardMethod.aime])
+            FilledButton.icon(
+              style: style,
+              onPressed: () => onLogin(method),
+              icon: IchinoIcon(
+                method == CardMethod.aime ? Icons.nfc_rounded : Icons.credit_card_rounded,
+                size: 18,
+              ),
+              label: Text(method.label),
+            ),
+        button,
+      ],
     );
   }
 }

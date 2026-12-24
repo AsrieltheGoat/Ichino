@@ -8,6 +8,7 @@ import 'package:ichino/models/account_preview.dart';
 import 'package:ichino/models/account_snapshot.dart';
 import 'package:ichino/models/app_config.dart';
 import 'package:ichino/services/aime_login_client.dart';
+import 'package:ichino/services/card_login_client.dart';
 import 'package:ichino/services/game_client.dart';
 import 'package:ichino/services/ichino_cipher.dart';
 import 'package:ichino/services/mai_repository.dart';
@@ -55,6 +56,14 @@ class _FakeAimeClient extends AimeLoginClient {
     if (error != null) throw error!;
     return result;
   }
+}
+
+class _FakeCardClient extends CardLoginClient {
+  @override
+  Future<({int userId, String accessCode})> lookup(
+    AppConfig config,
+    CardRequest request,
+  ) async => (userId: 123456789, accessCode: '01020304050607080910');
 }
 
 class _FakeGameClient extends GameClient {
@@ -140,6 +149,7 @@ Future<AppController> _boot({
   final controller = AppController(
     gameClient: game,
     aimeClient: aime,
+    cardClient: _FakeCardClient(),
     repository: repository ?? _FakeRepository(_testSnapshot()),
   );
   await controller.init();
@@ -163,6 +173,37 @@ Map<String, dynamic> _decodeGameRequest(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('card preview upgrades using the card code without a stale QR token', () async {
+    final aime = _FakeAimeClient();
+    final game = _FakeGameClient();
+    final controller = await _boot(aime: aime, game: game);
+    addTearDown(controller.dispose);
+    await controller.updateConfig(_config().copyWith(token: 'previous-token'));
+    final card = CardRequest(CardMethod.aime, 'ab' * 88);
+    expect(await controller.loginWithCard(card, previewMode: true), isTrue);
+    expect(aime.calls, 0);
+    expect(game.calls, ['GetUserPreviewApi']);
+    expect(game.previewToken, isEmpty);
+    expect(controller.isPreviewOnly, isTrue);
+    expect(await controller.loginFromPreview(), isTrue);
+    expect(game.lastLoginConfig?.accessCode, '01020304050607080910');
+    expect(controller.session?.token, isEmpty);
+    expect(controller.session?.userId, 123456789);
+  });
+
+  test('a mismatched card preview cannot start a game session', () async {
+    final game = _FakeGameClient()
+      ..preview = const AccountPreview(userId: 7, userName: 'Other', isLogin: false);
+    final controller = await _boot(aime: _FakeAimeClient(), game: game);
+    addTearDown(controller.dispose);
+    final card = CardRequest(CardMethod.banapass, '01020304050607080910', serial: '12345678');
+    expect(await controller.loginWithCard(card), isFalse);
+    expect(game.calls, ['GetUserPreviewApi']);
+    expect(controller.session, isNull);
+    expect(controller.preview, isNull);
+    expect(controller.config.accessCode, isEmpty);
+  });
 
   test(
     'GameClient getUserPreview posts preview fields and parses result',

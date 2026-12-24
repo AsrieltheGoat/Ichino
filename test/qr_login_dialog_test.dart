@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ichino/main.dart';
 import 'package:ichino/models/account_preview.dart';
 import 'package:ichino/models/app_config.dart';
 import 'package:ichino/services/aime_login_client.dart';
+import 'package:ichino/services/card_login_client.dart';
 import 'package:ichino/services/game_client.dart';
 import 'package:ichino/services/song_alias_service.dart';
 import 'package:ichino/state/app_controller.dart';
+import 'package:ichino/widgets/card_login_dialog.dart';
 import 'package:ichino/widgets/qr_login_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -81,6 +84,52 @@ class _FakeGameClient extends GameClient {
 }
 
 void main() {
+  testWidgets('Android NFC fills a serial and clears it on FeliCa detection', (tester) async {
+    const channel = MethodChannel('ichino/nfc');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var reply = '0123ABCD';
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'scan');
+      return reply;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    showCardLoginDialog(tester.element(find.byType(Scaffold)), CardMethod.banapass, '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scan NFC card'));
+    await tester.pumpAndSettle();
+    expect(find.text(reply), findsOneWidget);
+    reply = 'felica';
+    await tester.tap(find.text('Scan NFC card'));
+    await tester.pumpAndSettle();
+    expect(find.text('0123ABCD'), findsNothing);
+    expect(find.textContaining('FeliCa detected'), findsOneWidget);
+  });
+
+  testWidgets('Aime switches to MIFARE and validates card details', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    final result = showCardLoginDialog(
+      tester.element(find.byType(Scaffold)), CardMethod.aime, 'localhost:1234',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('AccountS reader data'), findsOneWidget);
+    await tester.tap(find.text('Use MIFARE card'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aime (MIFARE)'), findsOneWidget);
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a 20-digit access code.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '01020304050607080910');
+    await tester.enterText(find.byType(TextField).last, '0123abcd');
+    await tester.tap(find.text('Preview mode'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+    final input = await result;
+    expect(input?.card.method, CardMethod.mifare);
+    expect(input?.previewMode, isTrue);
+  });
+
   testWidgets('QR login dialog returns content and Preview checkbox value', (
     tester,
   ) async {
@@ -161,6 +210,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 650));
 
+      expect(find.text('Banapass (AccountEx)'), findsOneWidget);
+      expect(find.text('Aime (AccountS)'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

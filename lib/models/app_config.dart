@@ -50,6 +50,8 @@ class AppConfig {
     this.powerOnBootVersion = '',
     this.powerOnIp = '',
     this.chimeEndpoint = '',
+    this.cardEndpoint = '',
+    this.cardKey = '',
     this.chimeSalt = '',
     this.themeMode = 'system',
     this.themeColor = defaultThemeColor,
@@ -93,6 +95,8 @@ class AppConfig {
   final String powerOnIp;
 
   final String chimeEndpoint;
+  final String cardEndpoint;
+  final String cardKey;
   final String chimeSalt;
 
   /// system / light / dark
@@ -196,6 +200,8 @@ class AppConfig {
       ),
       powerOnIp: _asString(json['powerOnIp'], d.powerOnIp),
       chimeEndpoint: _asString(json['chimeEndpoint'], d.chimeEndpoint),
+      cardEndpoint: _asString(json['cardEndpoint'], ''),
+      cardKey: _asString(json['cardKey'], ''),
       chimeSalt: _asString(json['chimeSalt'], d.chimeSalt),
       themeMode: _asString(json['themeMode'], d.themeMode),
       themeColor: normalizeThemeColor(
@@ -249,6 +255,8 @@ class AppConfig {
       placeId: _asInt(json['placeId'], 0),
       placeName: _asString(json['placeName'], '').trim(),
       chimeEndpoint: aimeUrl.isNotEmpty ? aimeUrl : chimeEndpoint,
+      cardEndpoint: _asString(json['cardEndpoint'], ''),
+      cardKey: _asString(json['cardKey'], ''),
       chimeSalt: aimeSalt.isNotEmpty ? aimeSalt : chimeSalt,
       powerOnUrl: _asString(json['powerOnUrl'], defaults.powerOnUrl),
       powerOnGameId: _asString(json['powerOnGameId'], defaults.powerOnGameId),
@@ -308,6 +316,7 @@ class AppConfig {
       aesIv.isNotEmpty ||
       clientId.trim().isNotEmpty ||
       chimeEndpoint.trim().isNotEmpty ||
+      cardEndpoint.trim().isNotEmpty ||
       powerOnUrl.trim().isNotEmpty ||
       powerOnKeyChipId.trim().isNotEmpty ||
       powerOnSerial.trim().isNotEmpty ||
@@ -342,6 +351,8 @@ class AppConfig {
     'powerOnBootVersion': powerOnBootVersion,
     'powerOnIp': powerOnIp,
     'chimeEndpoint': chimeEndpoint,
+    'cardEndpoint': cardEndpoint,
+    'cardKey': cardKey,
     'chimeSalt': chimeSalt,
     'themeMode': themeMode,
     'themeColor': themeColor,
@@ -361,6 +372,8 @@ class AppConfig {
     'placeName': placeName,
     'keychipId': clientId,
     'aimeUrl': chimeEndpoint,
+    if (cardEndpoint.isNotEmpty) 'cardEndpoint': cardEndpoint,
+    if (cardKey.isNotEmpty) 'cardKey': cardKey,
     'aimeSalt': chimeSalt,
     'powerOnUrl': powerOnUrl,
     'powerOnGameId': powerOnGameId,
@@ -401,6 +414,8 @@ class AppConfig {
     String? powerOnBootVersion,
     String? powerOnIp,
     String? chimeEndpoint,
+    String? cardEndpoint,
+    String? cardKey,
     String? chimeSalt,
     String? themeMode,
     String? themeColor,
@@ -437,6 +452,8 @@ class AppConfig {
       powerOnBootVersion: powerOnBootVersion ?? this.powerOnBootVersion,
       powerOnIp: powerOnIp ?? this.powerOnIp,
       chimeEndpoint: chimeEndpoint ?? this.chimeEndpoint,
+      cardEndpoint: cardEndpoint ?? this.cardEndpoint,
+      cardKey: cardKey ?? this.cardKey,
       chimeSalt: chimeSalt ?? this.chimeSalt,
       themeMode: themeMode ?? this.themeMode,
       themeColor: themeColor ?? this.themeColor,

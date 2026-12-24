@@ -34,11 +34,25 @@ Ichino is a Flutter app for managing account data, tickets, collectibles and loc
 
 1. Open **Settings** and enter the server and connection details. Changes save automatically.
 2. If needed, go to **Settings → PowerOn region details** and select **Fetch PowerOn data**.
-3. Return to **Overview**, select **Log in** and paste the decoded QR data:
+3. Return to **Overview**. Select **Log in** for decoded QR data, or use one of the [card login options](#card-login).
    - Leave **Preview mode** unchecked to log in and sync immediately. Writes unlock after 60 seconds.
    - Check **Preview mode** to view only the player summary. From Overview, you can log in to the game server or exit preview.
 4. If the account has unused regular tickets, follow the prompt to discard them before writing.
 5. Open **Collectibles**, **Tickets**, **Travel Partners**, **Unlock Songs** or **Rating & Scores**. A successful `UpsertUserAll` request logs you out automatically. Manual logout takes 2 seconds.
+
+## Card login
+
+In **Settings → Server and transport encryption**, enter the AimeDB TCP server as `host:port` and its 16-byte UTF-8 key. Both fields start blank. Use only a trusted server and your own card. The card client also uses `placeId`, `title_id` and `KeyChipID` from Settings. Use the 11–12 character cabinet ID and the title ID for your server.
+
+On Android, enable NFC, open a card dialog and tap **Scan NFC card**. Hold the card against the phone. You can test detection without configuring a server. Scanning does not submit a login.
+
+- **Banapass (AccountEx):** Enter the printed 20-digit access code. Scan a compatible NFC-A card to fill the four-byte serial or type eight hexadecimal digits in reader order.
+- **Aime (AccountS):** Android can detect FeliCa cards, including FeliCa-based Banapass cards. Login requires a fresh 88-byte AccountS request body from a compatible reader as 176 hexadecimal digits, without the packet header or padding. The phone scan alone cannot supply this data.
+- **Aime (MIFARE):** Open **Aime (AccountS)** and turn on **Use MIFARE card**. Enter the access code and serial as for Banapass.
+
+All three methods support **Preview mode**. Card lookup requires a compatible game server that accepts access-code login. The reader data and serial are not saved. The app stores the access code and connection settings locally, and exported settings include the server key. Treat these files and clipboard contents as sensitive.
+
+Protocol references: [Kou](https://git.fragrance.moe/Fragrance/Kou) for MIFARE and AccountEx, and [Arcade Docs](https://sega.bsnk.me/allnet/aimedb/accounts/) for AccountS.
 
 ## License and credits
 

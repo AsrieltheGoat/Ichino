@@ -13,6 +13,7 @@ import '../models/mapping.dart';
 import '../models/mutation_engine.dart';
 import '../models/session.dart';
 import '../services/aime_login_client.dart';
+import '../services/card_login_client.dart';
 import '../services/chime_client.dart';
 import '../services/game_client.dart';
 import '../services/mai_repository.dart';
@@ -57,6 +58,7 @@ class AppController extends ChangeNotifier {
   AppController({
     GameClient? gameClient,
     AimeLoginClient? aimeClient,
+    CardLoginClient? cardClient,
     PowerOnClient? powerOnClient,
     ChimeClient? chimeClient,
     MaiRepository? repository,
@@ -69,6 +71,7 @@ class AppController extends ChangeNotifier {
   }) : _mapping = mappingOverride {
     this.gameClient = gameClient ?? GameClient();
     this.aimeClient = aimeClient ?? AimeLoginClient();
+    this.cardClient = cardClient ?? CardLoginClient();
     this.powerOnClient = powerOnClient ?? PowerOnClient();
     this.chimeClient = chimeClient ?? ChimeClient();
     this.mappingRepository = mappingRepository ?? MappingRepository();
@@ -85,6 +88,7 @@ class AppController extends ChangeNotifier {
 
   late final GameClient gameClient;
   late final AimeLoginClient aimeClient;
+  late final CardLoginClient cardClient;
   late final PowerOnClient powerOnClient;
   late final ChimeClient chimeClient;
   late final MaiRepository repository;
@@ -404,7 +408,7 @@ class AppController extends ChangeNotifier {
         (next.sessionFingerprint != previous.sessionFingerprint ||
             next.token != previous.token)) {
       _preview = null;
-      addLog(LogLevel.warning, 'Connection settings changed', 'Preview expired. Log in again with a QR code.');
+      addLog(LogLevel.warning, 'Connection settings changed', 'Preview expired. Log in again.');
     }
     await _persistConfig();
     notifyListeners();
@@ -570,20 +574,32 @@ class AppController extends ChangeNotifier {
   /// Normal login continues with `UserLoginApi` and starts the 60-second cooldown.
   /// If `preview.isLogin` indicates active play, normal login also stops at the preview
   /// to avoid interrupting the session on the cabinet.
-  Future<bool> loginWithQr(String qrInput, {bool previewMode = false}) async {
+  Future<bool> loginWithQr(String qrInput, {bool previewMode = false}) =>
+      _loginWithPreview(qrInput: qrInput.trim(), previewMode: previewMode);
+
+  Future<bool> loginWithCard(CardRequest card, {bool previewMode = false}) =>
+      _loginWithPreview(card: card, previewMode: previewMode);
+
+  Future<bool> _loginWithPreview({
+    String qrInput = '',
+    CardRequest? card,
+    required bool previewMode,
+  }) async {
     if (_busyLogin || _busyLogout || _busyPowerOn) return false;
     if (_session != null) {
       addLog(LogLevel.warning, 'Login skipped', 'A session is already active. Refresh account data instead.');
       notifyListeners();
       return false;
     }
-    final input = qrInput.trim();
-    if (input.isEmpty) {
+    if (card == null && qrInput.isEmpty) {
       addLog(LogLevel.error, 'Pre-login check failed', 'QR code data is required');
       notifyListeners();
       return false;
     }
-    final errors = _config.qrConnectionErrors();
+    final config = _config;
+    final errors = card == null
+        ? config.qrConnectionErrors()
+        : config.connectionErrors(requireAccount: false);
     if (errors.isNotEmpty) {
       addLog(LogLevel.error, 'Pre-login check failed', errors.join('; '));
       notifyListeners();
@@ -591,27 +607,35 @@ class AppController extends ChangeNotifier {
     }
 
     _busyLogin = true;
-    _busyLabel = previewMode ? 'Preparing preview…' : 'Verifying QR code…';
+    var stage = card?.method.label ?? 'QR login';
+    _busyLabel = card == null ? 'Verifying QR code with aimedb…' : 'Checking $stage…';
     notifyListeners();
-    var stage = 'QR login';
     try {
-      _busyLabel = 'Verifying QR code with aimedb…';
-      notifyListeners();
-      final aime = await aimeClient.login(_config, input);
-      if (!aime.success) {
-        addLog(
-          LogLevel.error,
-          'QR login failed',
-          aime.message ?? 'errorID=${aime.errorId}',
+      final AppConfig nextConfig;
+      if (card == null) {
+        final aime = await aimeClient.login(config, qrInput);
+        if (!aime.success) {
+          addLog(LogLevel.error, 'QR login failed',
+              aime.message ?? 'errorID=${aime.errorId}');
+          return false;
+        }
+        nextConfig = config.copyWith(
+          userId: aime.userId,
+          accessCode: '',
+          token: aime.token,
         );
+      } else {
+        final account = await cardClient.lookup(config, card);
+        nextConfig = config.copyWith(
+          userId: account.userId,
+          accessCode: account.accessCode,
+          token: '',
+        );
+      }
+      if (_config != config) {
+        addLog(LogLevel.warning, 'Login cancelled', 'Settings changed. Log in again.');
         return false;
       }
-
-      final nextConfig = _config.copyWith(
-        userId: aime.userId,
-        accessCode: '',
-        token: aime.token,
-      );
 
       stage = 'Fetch account preview';
       _busyLabel = 'Fetching account preview…';
@@ -619,9 +643,16 @@ class AppController extends ChangeNotifier {
       gameClient.jar.clear();
       final preview = await gameClient.getUserPreview(
         nextConfig,
-        userId: aime.userId,
-        token: aime.token,
+        userId: nextConfig.userId,
+        token: nextConfig.token,
       );
+      if (_config != config) {
+        addLog(LogLevel.warning, 'Login cancelled', 'Settings changed. Log in again.');
+        return false;
+      }
+      if (card != null && (preview.errorId != 0 || preview.userId != nextConfig.userId)) {
+        throw AimeLoginException('The game server could not confirm the card account.');
+      }
 
       if (previewMode || preview.isLogin) {
         _config = nextConfig;
@@ -677,12 +708,12 @@ class AppController extends ChangeNotifier {
       await _fetchSnapshot(active);
       return true;
     } on FormatException catch (error) {
-      addLog(LogLevel.error, 'Could not parse QR code', error.message);
+      addLog(LogLevel.error, card == null ? 'Could not parse QR code' : 'Invalid card input', error.message);
       return false;
     } on AimeLoginException catch (error) {
       addLog(
         LogLevel.error,
-        'QR login failed',
+        '$stage failed',
         '${error.message}${error.details == null ? '' : ' · ${error.details}'}',
       );
       return false;
@@ -706,7 +737,7 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  /// Continue from preview with `UserLoginApi`, reusing the QR token.
+  /// Continue with the preview's QR token or card access code.
   Future<bool> loginFromPreview() async {
     final preview = _preview;
     if (_session != null) {
@@ -715,12 +746,14 @@ class AppController extends ChangeNotifier {
       return false;
     }
     if (preview == null) {
-      addLog(LogLevel.warning, 'Login skipped', 'No preview available. Log in with a QR code first.');
+      addLog(LogLevel.warning, 'Login skipped', 'No preview available. Log in first.');
       notifyListeners();
       return false;
     }
     if (_busyLogin || _busyLogout || _busyPowerOn) return false;
-    final errors = _config.qrConnectionErrors();
+    final errors = _config.hasAccount
+        ? _config.connectionErrors()
+        : _config.qrConnectionErrors();
     if (errors.isNotEmpty) {
       addLog(LogLevel.error, 'Pre-login check failed', errors.join('; '));
       notifyListeners();

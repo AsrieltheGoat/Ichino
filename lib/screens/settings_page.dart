@@ -39,6 +39,7 @@ class _SettingsPageState extends State<SettingsPage> {
   late String _uiStyle;
   Color? _monetAccent;
   bool _obscureKey = true;
+  bool _obscureCardKey = true;
   bool _obscureIv = true;
   Timer? _autoSaveTimer;
   bool _autoSavePending = false;
@@ -82,6 +83,8 @@ class _SettingsPageState extends State<SettingsPage> {
     _edit.clear();
     final config = controller.config;
     _put('server', config.serverBaseUrl);
+    _put('cardEndpoint', config.cardEndpoint);
+    _put('cardKey', config.cardKey);
     _put('aesKey', config.aesKey);
     _put('aesIv', config.aesIv);
     _put('obf', config.obfuscateParam);
@@ -121,6 +124,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
     return AppConfig(
       serverBaseUrl: _edit['server']!.text.trim(),
+      cardEndpoint: _edit['cardEndpoint']!.text.trim(),
+      cardKey: _edit['cardKey']!.text,
       aesKey: _edit['aesKey']!.text,
       aesIv: _edit['aesIv']!.text,
       obfuscateParam: _edit['obf']!.text.trim(),
@@ -283,6 +288,15 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
             _field('obf', 'ObfuscateParam'),
             _field('header', 'DefaultHttpHeaderEncryption'),
+            _field('cardEndpoint', 'AimeDB server (host:port)',
+                helper: 'For Aime and Banapass only. Use a trusted server.'),
+            _field(
+              'cardKey',
+              'AimeDB key (UTF-8, 16 bytes)',
+              secret: true,
+              obscure: _obscureCardKey,
+              onToggle: () => setState(() => _obscureCardKey = !_obscureCardKey),
+            ),
           ],
         ),
         const SizedBox(height: 18),
