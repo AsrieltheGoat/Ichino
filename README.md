@@ -46,13 +46,13 @@ In **Settings → Server and transport encryption**, enter the AimeDB TCP server
 
 On Android, enable NFC, open a card dialog and tap **Scan NFC card**. Hold the card against the phone. You can test detection without configuring a server. Scanning does not submit a login.
 
-- **Banapass (AccountEx):** Enter the printed 20-digit access code. Scan a compatible NFC-A card to fill the four-byte serial or type eight hexadecimal digits in reader order.
+- **Banapass (AccountEx):** Scan a compatible NFC-A card and compare the serial with the four-byte UID shown in MIFARE Classic Tool. You can also enter the UID in reader order, with or without spaces. Enter the printed 20-digit access code and confirm **Log in**. Scanning a different serial clears the previous code. No card dump or keys are needed for this form.
 - **Aime (AccountS):** Android can detect FeliCa cards, including FeliCa-based Banapass cards. Login requires a fresh 88-byte AccountS request body from a compatible reader as 176 hexadecimal digits, without the packet header or padding. The phone scan alone cannot supply this data.
 - **Aime (MIFARE):** Open **Aime (AccountS)** and turn on **Use MIFARE card**. Enter the access code and serial as for Banapass.
 
 All three methods support **Preview mode**. Card lookup requires a compatible game server that accepts access-code login. The reader data and serial are not saved. The app stores the access code and connection settings locally, and exported settings include the server key. Treat these files and clipboard contents as sensitive.
 
-Protocol references: [Kou](https://git.fragrance.moe/Fragrance/Kou) for MIFARE and AccountEx, and [Arcade Docs](https://sega.bsnk.me/allnet/aimedb/accounts/) for AccountS.
+References: [Kou](https://git.fragrance.moe/Fragrance/Kou) documents MIFARE AiME support. [Arcade Docs](https://sega.bsnk.me/allnet/aimedb/accounts/) describes AccountS. Ichino's Banapass and FeliCa login flows remain unverified against a live server.
 
 ## License and credits
 

@@ -84,6 +84,47 @@ class _FakeGameClient extends GameClient {
 }
 
 void main() {
+  testWidgets('Banapass keeps the code only when rescanning the same UID', (
+    tester,
+  ) async {
+    const channel = MethodChannel('ichino/nfc');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var reply = '0123ABCD';
+    messenger.setMockMethodCallHandler(channel, (_) async => reply);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    final result = showCardLoginDialog(
+      tester.element(find.byType(Scaffold)),
+      CardMethod.banapass,
+      'localhost:1234',
+    );
+    await tester.pumpAndSettle();
+    const code = '01020304050607080910';
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.first, code);
+    await tester.enterText(fields.last, '01 23 ab cd');
+    await tester.tap(find.text('Scan NFC card'));
+    await tester.pumpAndSettle();
+    String enteredCode() => tester.widget<EditableText>(
+      find.byType(EditableText).first,
+    ).controller.text;
+    expect(enteredCode(), code);
+    expect(find.textContaining('NFC-A detected'), findsOneWidget);
+    reply = 'ABCD0123';
+    await tester.tap(find.text('Scan NFC card'));
+    await tester.pumpAndSettle();
+    expect(enteredCode(), isEmpty);
+    expect(find.textContaining('Different serial'), findsOneWidget);
+    await tester.enterText(fields.first, code);
+    await tester.enterText(fields.last, 'AB CD 01 23');
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+    final input = await result;
+    expect(input?.card.serial, reply);
+    expect(input?.card.data, code);
+    expect(input?.card.method, CardMethod.banapass);
+  });
+
   testWidgets('Android NFC fills a serial and clears it on FeliCa detection', (tester) async {
     const channel = MethodChannel('ichino/nfc');
     final messenger = tester.binding.defaultBinaryMessenger;

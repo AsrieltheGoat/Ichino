@@ -2,9 +2,39 @@
 
 ## Change log
 
+- 2026-12-25 — Improved Banapass scanning: dismiss the keyboard before scanning, show the detected card type, accept spaced four-byte UIDs from MIFARE Classic Tool and clear the printed access code when a rescan changes the serial. Updated the README and added a widget test for same-card and different-card rescans and manual UID submission. `git diff --check` passed. Physical cards and live login remain unverified.
+- 2026-12-25 — Compared the supplied Android demo with `MainActivity.kt`, `card_login_dialog.dart`, `card_login_client.dart` and `app_controller.dart`. Recorded the [FeliCa scan gap](#felica-scan-gap). Documentation only; no hardware or live login test.
+- 2026-12-25 — Reviewed the seven linked project overviews and clarified the scope of the Kou reference in the README. Static PE metadata reports image version 0.0 for `amdaemon.exe`, which does not identify a product release. The executable was neither run nor committed.
+- 2026-12-25 — Recorded the [card reader research leads](#card-reader-research-leads) and their verification status. Confirmed with `file` and `git status` that `amdaemon.exe` is an untracked 64-bit Windows executable in the project root. No application code changed.
 - 2026-12-24 — Added `NOTES.md` to version control with the original 20-commit history and the card login changes in `3b187c3`. The staged changes passed `git diff --cached --check`. APK verification is pending. Flutter 3.50.4 required Android Gradle Plugin 9.1.1 in the temporary build copy; the repository still specifies 9.1.0.
 - 2026-12-24 — Added optional Android NFC scanning to the card dialogs. A four-byte NFC-A serial can fill the Banapass or MIFARE field; the access code remains manual. FeliCa detection does not generate AccountS login data. Updated the README and added a mocked scan test for serial entry and clearing on FeliCa detection. `git diff --check` and all 21 tests in `qr_login_dialog_test.dart`, `card_login_client_test.dart` and `qr_preview_login_test.dart` passed in an isolated Flutter 3.50.4 build copy. Physical cards and live server login remain untested.
 - 2026-12-24 — Added a standing instruction to `AGENTS.md` to record every repository change here during the same task, including any verification performed.
+
+## FeliCa scan gap
+
+The 26-second recording shows an Aime form and an NFC prompt around 0:04, populated fields around 0:06, sign-in around 0:09 and a synced account with a write cooldown around 0:23. It does not demonstrate Banapass login.
+
+The visible fields are RC, ID, CKV and WCNT (16 bytes each), plus MACA (8 bytes). They total 72 bytes. Ichino expects an 88-byte AccountS body. The recording hides values and shows no network messages, so it cannot establish the request layout or explain the size difference.
+
+On Android, `MainActivity.scan` returns only the string `felica` for NFC-F. The dialog therefore requires external reader data before it can call the existing login and sync flow. Verify the reader output and request format against a documented compatible reader interface before changing the client.
+
+## Card reader research leads
+
+A contributor reported using AimeDB network traffic, serial traffic from a SEGA reader and AIC Pico to build a working implementation. They described AIC Pico as a reference for communication between the game and reader. That interface alone cannot establish what the game sends to AimeDB. The contributor's build has not been independently verified.
+
+The linked project overviews cover different parts of the system:
+
+- **Kou** documents MIFARE AiME support only. Its README does not confirm Banapass AccountEx or FeliCa AccountS compatibility.
+- **remote-aimeio** bridges Android NFC to Segatools. **PN532-Aime-Reader** uses an external reader. **segatools** emulates arcade hardware. Reader support in these projects does not establish standalone AimeDB login support in Ichino.
+- **ARTEMiS** emulates network services. **arcade-notes** documents arcade platforms, and **SEGAguide** covers PC setup. These descriptions do not verify Ichino's request formats.
+
+Keep three checks separate:
+
+1. **Phone and card:** Confirm the serial byte order with a known NFC-A test card. FeliCa detection only establishes that the phone recognized the card technology.
+2. **Game and reader:** Check the reader message format against documented examples. The Android scan does not produce the AccountS reader data.
+3. **Game and AimeDB:** Compare `CardLoginClient` with an independent, sanitized interoperability fixture. The current loopback tests check local expectations; compatibility with a live server remains unverified.
+
+Contributor references: [Kou](https://git.fragrance.moe/Fragrance/Kou), [remote-aimeio](https://git.fragrance.moe/Nyauru/remote-aimeio), [arcade-notes](https://git.fragrance.moe/ttsukasa13/arcade-notes), [PN532-Aime-Reader](https://git.fragrance.moe/zhicheng233/PN532-Aime-Reader), [SEGAguide](https://gitea.tendokyu.moe/Dniel97/SEGAguide), [artemis](https://gitea.tendokyu.moe/witherornot/artemis), [segatools](https://gitea.tendokyu.moe/roxandtol/segatools).
 
 ## Initial snapshot
 
