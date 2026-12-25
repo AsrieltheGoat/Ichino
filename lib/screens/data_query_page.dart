@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../models/query_song.dart';
 import '../state/app_controller.dart';
 import '../widgets/ichino_widgets.dart';
+import 'best50_page.dart';
 
 class DataQueryPage extends StatefulWidget {
   const DataQueryPage({super.key, required this.controller});
@@ -84,6 +85,22 @@ class _DataQueryPageState extends State<DataQueryPage> {
             Expanded(
               child: Text('Song Search', style: theme.textTheme.headlineMedium),
             ),
+            if (widget.controller.isLoggedIn)
+              TextButton.icon(
+                onPressed: () {
+                  FocusScope.of(context).unfocus();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => Best50Page(controller: widget.controller),
+                    ),
+                  );
+                },
+                icon: const IchinoIcon(
+                  Icons.workspace_premium_rounded,
+                  size: 18,
+                ),
+                label: const Text('B50'),
+              ),
             TextButton.icon(
               onPressed: loading ? null : refresh,
               icon: const IchinoIcon(Icons.sync_rounded, size: 18),
