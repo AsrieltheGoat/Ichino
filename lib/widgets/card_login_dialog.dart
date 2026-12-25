@@ -2,21 +2,27 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/app_config.dart';
+import '../services/banapass_pairing.dart';
 import '../services/card_login_client.dart';
 
-typedef CardLoginInput = ({CardRequest card, bool previewMode});
+typedef CardLoginInput = ({CardRequest card, bool previewMode, bool remember});
 
 Future<CardLoginInput?> showCardLoginDialog(
   BuildContext context,
   CardMethod initialMethod,
-  String endpoint,
-) {
+  String endpoint, {
+  BanapassPairing? pairing,
+  AppConfig? config,
+}) {
   var method = initialMethod;
   var data = '';
   var serial = '';
   var scanCount = 0;
   var codeRevision = 0;
   final banapass = initialMethod == CardMethod.banapass;
+  var scanned = false;
+  var remember = false;
   String? scanMessage;
   var preview = false;
   String? error;
@@ -32,7 +38,16 @@ Future<CardLoginInput?> showCardLoginDialog(
             final value = await const MethodChannel('ichino/nfc')
                 .invokeMethod<String>('scan');
             if (!context.mounted || value == null) return;
+            if (banapass && config != null && endpoint.isNotEmpty) {
+              final saved = pairing?.match(config, value);
+              if (saved != null) {
+                Navigator.pop(context, (card: saved, previewMode: preview, remember: false));
+                return;
+              }
+            }
             update(() {
+              scanned = false;
+              remember = false;
               final previous = serial.replaceAll(RegExp(r'\s'), '').toUpperCase();
               final changed = banapass &&
                   previous.isNotEmpty &&
@@ -54,6 +69,7 @@ Future<CardLoginInput?> showCardLoginDialog(
                 scanMessage = 'NFC-A detected. Switch to MIFARE and scan again to fill the serial.';
               } else {
                 serial = value;
+                scanned = banapass;
                 scanMessage = banapass
                     ? 'NFC-A detected. Compare the serial with the UID in MIFARE Classic Tool.'
                     : 'Serial scanned. Enter the access code printed on this card.';
@@ -79,7 +95,7 @@ Future<CardLoginInput?> showCardLoginDialog(
             update(() => error = card.error);
             return;
           }
-          Navigator.pop(context, (card: card, previewMode: preview));
+          Navigator.pop(context, (card: card, previewMode: preview, remember: scanned && remember));
         }
 
         return AlertDialog(
@@ -112,7 +128,21 @@ Future<CardLoginInput?> showCardLoginDialog(
                   OutlinedButton.icon(
                     onPressed: scan,
                     icon: const Icon(Icons.nfc),
-                    label: const Text('Scan NFC card'),
+                    label: Text(pairing?.exists == true
+                        ? (preview ? 'Scan to preview' : 'Scan to log in')
+                        : 'Scan NFC card'),
+                  ),
+                if (pairing != null && pairing.exists)
+                  TextButton(
+                    onPressed: () async {
+                      final removed = await pairing.forget();
+                      if (context.mounted) {
+                        update(() => scanMessage = removed
+                            ? 'Card shortcut removed.'
+                            : 'Could not remove card shortcut.');
+                      }
+                    },
+                    child: const Text('Forget card shortcut'),
                   ),
                 if (scanMessage != null) Text(scanMessage!),
                 const SizedBox(height: 12),
@@ -145,10 +175,24 @@ Future<CardLoginInput?> showCardLoginDialog(
                     ),
                     onChanged: (value) {
                       serial = value;
-                      if (scanMessage != null) update(() => scanMessage = null);
+                      if (scanMessage != null || scanned) {
+                        update(() {
+                          scanMessage = null;
+                          scanned = remember = false;
+                        });
+                      }
                     },
                   ),
                 ],
+                if (scanned && pairing != null)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: const Text('Remember this card'),
+                    subtitle: const Text('Future scans sign in on this phone. Use only on a private device.'),
+                    value: remember,
+                    onChanged: (value) => update(() => remember = value ?? false),
+                  ),
                 if (error != null)
                   Text(
                     error!,

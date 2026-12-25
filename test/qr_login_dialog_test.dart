@@ -5,6 +5,7 @@ import 'package:ichino/main.dart';
 import 'package:ichino/models/account_preview.dart';
 import 'package:ichino/models/app_config.dart';
 import 'package:ichino/services/aime_login_client.dart';
+import 'package:ichino/services/banapass_pairing.dart';
 import 'package:ichino/services/card_login_client.dart';
 import 'package:ichino/services/game_client.dart';
 import 'package:ichino/services/song_alias_service.dart';
@@ -84,6 +85,66 @@ class _FakeGameClient extends GameClient {
 }
 
 void main() {
+  testWidgets('Banapass shortcut requires a matching scan and honors preview', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final pairing = BanapassPairing(await SharedPreferences.getInstance());
+    const uid = '0123ABCD';
+    const code = '01020304050607080910';
+    final config = _config().copyWith(
+      userId: 123,
+      accessCode: code,
+      cardEndpoint: 'localhost:1234',
+    );
+    const channel = MethodChannel('ichino/nfc');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => uid);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    Future<CardLoginInput?> open() => showCardLoginDialog(
+      tester.element(find.byType(Scaffold)),
+      CardMethod.banapass,
+      config.cardEndpoint,
+      config: config,
+      pairing: pairing,
+    );
+    Future<void> tap(String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.tap(find.text(text));
+      await tester.pumpAndSettle();
+    }
+
+    final first = open();
+    await tester.pumpAndSettle();
+    await tap('Scan NFC card');
+    expect(pairing.exists, isFalse);
+    await tester.enterText(find.byType(TextField).first, code);
+    await tap('Remember this card');
+    await tap('Log in');
+    final input = (await first)!;
+    expect(input.remember, isTrue);
+    expect(pairing.exists, isFalse);
+    expect(await pairing.remember(config, input.card), isTrue);
+    expect(pairing.match(config, 'ABCD0123'), isNull);
+    expect(pairing.match(config.copyWith(userId: 456), uid), isNull);
+    expect(pairing.match(config.copyWith(cardEndpoint: 'other:1234'), uid), isNull);
+    expect(pairing.match(config.copyWith(serverBaseUrl: 'https://other.test'), uid), isNull);
+    final second = open();
+    await tester.pumpAndSettle();
+    await tap('Preview mode');
+    await tap('Scan to preview');
+    final saved = (await second)!;
+    expect(saved.previewMode, isTrue);
+    expect(saved.card.data, code);
+    expect(saved.card.serial, uid);
+    open();
+    await tester.pumpAndSettle();
+    await tap('Forget card shortcut');
+    expect(pairing.match(config, uid), isNull);
+    expect(find.text('Scan NFC card'), findsOneWidget);
+  });
+
   testWidgets('Banapass keeps the code only when rescanning the same UID', (
     tester,
   ) async {

@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/account_preview.dart';
 import '../models/log_entry.dart';
+import '../services/banapass_pairing.dart';
 import '../services/card_login_client.dart';
 import '../state/app_controller.dart';
 import '../theme/ichino_theme.dart';
@@ -44,11 +47,28 @@ class DashboardPage extends StatelessWidget {
         previewMode: request.previewMode,
       );
     } else {
+      final pairing = method == CardMethod.banapass &&
+              !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+          ? BanapassPairing(await SharedPreferences.getInstance())
+          : null;
+      if (!context.mounted) return;
+      final config = controller.config;
       final input = await showCardLoginDialog(
-        context, method, controller.config.cardEndpoint,
+        context, method, config.cardEndpoint, pairing: pairing, config: config,
       );
       if (input == null || !context.mounted) return;
+      if (controller.config != config) {
+        showIchinoSnack(context, 'Settings changed. Scan again.', error: true);
+        return;
+      }
       ok = await controller.loginWithCard(input.card, previewMode: input.previewMode);
+      if (ok && input.remember && pairing != null) {
+        final saved = await pairing.remember(controller.config, input.card);
+        if (!saved && context.mounted) {
+          showIchinoSnack(context, 'Account loaded, but the shortcut was not saved.', error: true);
+          return;
+        }
+      }
     }
     if (!context.mounted) return;
     final String message;

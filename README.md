@@ -50,7 +50,11 @@ On Android, enable NFC, open a card dialog and tap **Scan NFC card**. Hold the c
 - **Aime (AccountS):** Android can detect FeliCa cards, including FeliCa-based Banapass cards. Login requires a fresh 88-byte AccountS request body from a compatible reader as 176 hexadecimal digits, without the packet header or padding. The phone scan alone cannot supply this data.
 - **Aime (MIFARE):** Open **Aime (AccountS)** and turn on **Use MIFARE card**. Enter the access code and serial as for Banapass.
 
-All three methods support **Preview mode**. Card lookup requires a compatible game server that accepts access-code login. The reader data and serial are not saved. The app stores the access code and connection settings locally, and exported settings include the server key. Treat these files and clipboard contents as sensitive.
+**Android Banapass shortcut:** On a private phone, scan your card, enter the printed code and check **Remember this card** before logging in. After a successful login or preview, open Banapass and choose **Scan to log in** on subsequent visits. Select **Preview mode** before scanning for a read-only preview. A matching scan submits immediately. The reader is only active during the scan prompt.
+
+One shortcut is stored at a time. It matches the scanned UID, current account and connection settings. **Forget card shortcut** removes the matching fingerprint. It does not clear the account settings. A UID can be copied, so keep your phone locked when unattended.
+
+All three methods support **Preview mode**. Card lookup requires a compatible game server that accepts access-code login. The raw reader data and serial are not saved. The app stores the access code and connection settings locally, and exported settings include the server key. Treat these files and clipboard contents as sensitive.
 
 References: [Kou](https://git.fragrance.moe/Fragrance/Kou) documents MIFARE AiME support. [Arcade Docs](https://sega.bsnk.me/allnet/aimedb/accounts/) describes AccountS. Ichino's Banapass and FeliCa login flows remain unverified against a live server.
 

@@ -2,6 +2,7 @@
 
 ## Change log
 
+- 2026-12-25 — Added an opt-in Android Banapass shortcut after a successful login or preview. A matching scan submits the existing saved account code, respecting Preview mode. The shortcut stores one fingerprint bound to the UID, account and connection settings. Added **Forget card shortcut**, documentation and a mocked pairing test covering mismatches, preview and removal. `git diff --check` passed. Local Flutter testing was interrupted during startup; use the commit's GitHub Actions checks for results. Physical tap testing remains outstanding.
 - 2026-12-25 — Improved Banapass scanning: dismiss the keyboard before scanning, show the detected card type, accept spaced four-byte UIDs from MIFARE Classic Tool and clear the printed access code when a rescan changes the serial. Updated the README and added a widget test for same-card and different-card rescans and manual UID submission. `git diff --check` passed. Physical cards and live login remain unverified.
 - 2026-12-25 — Compared the supplied Android demo with `MainActivity.kt`, `card_login_dialog.dart`, `card_login_client.dart` and `app_controller.dart`. Recorded the [FeliCa scan gap](#felica-scan-gap). Documentation only; no hardware or live login test.
 - 2026-12-25 — Reviewed the seven linked project overviews and clarified the scope of the Kou reference in the README. Static PE metadata reports image version 0.0 for `amdaemon.exe`, which does not identify a product release. The executable was neither run nor committed.
