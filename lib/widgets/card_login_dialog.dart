@@ -20,6 +20,12 @@ Future<CardLoginInput?> showCardLoginDialog(
   var serial = '';
   var scanCount = 0;
   var codeRevision = 0;
+  var autofilled = false;
+  void clearCode() {
+    data = '';
+    autofilled = false;
+    codeRevision++;
+  }
   final banapass = initialMethod == CardMethod.banapass;
   var scanned = false;
   var remember = false;
@@ -32,7 +38,7 @@ Future<CardLoginInput?> showCardLoginDialog(
     builder: (context) => StatefulBuilder(
       builder: (context, update) {
         final reader = method == CardMethod.aime;
-        Future<void> scan() async {
+        Future<void> scan({bool fillOnly = false}) async {
           FocusScope.of(context).unfocus();
           try {
             final value = await const MethodChannel('ichino/nfc')
@@ -41,6 +47,19 @@ Future<CardLoginInput?> showCardLoginDialog(
             if (banapass && config != null && endpoint.isNotEmpty) {
               final saved = pairing?.match(config, value);
               if (saved != null) {
+                if (fillOnly) {
+                  update(() {
+                    serial = saved.serial;
+                    data = saved.data;
+                    scanCount++;
+                    codeRevision++;
+                    autofilled = true;
+                    scanned = remember = false;
+                    error = null;
+                    scanMessage = 'UID and access code filled from your saved shortcut.';
+                  });
+                  return;
+                }
                 Navigator.pop(context, (card: saved, previewMode: preview, remember: false));
                 return;
               }
@@ -52,10 +71,7 @@ Future<CardLoginInput?> showCardLoginDialog(
               final changed = banapass &&
                   previous.isNotEmpty &&
                   previous != value.toUpperCase();
-              if (changed) {
-                data = '';
-                codeRevision++;
-              }
+              if (changed || autofilled) clearCode();
               error = null;
               scanCount++;
               serial = '';
@@ -132,22 +148,31 @@ Future<CardLoginInput?> showCardLoginDialog(
                         ? (preview ? 'Scan to preview' : 'Scan to log in')
                         : 'Scan NFC card'),
                   ),
-                if (pairing != null && pairing.exists)
+                if (pairing != null && pairing.exists) ...[
+                  TextButton(
+                    onPressed: () => scan(fillOnly: true),
+                    child: const Text('Scan to autofill'),
+                  ),
                   TextButton(
                     onPressed: () async {
                       final removed = await pairing.forget();
                       if (context.mounted) {
-                        update(() => scanMessage = removed
-                            ? 'Card shortcut removed.'
-                            : 'Could not remove card shortcut.');
+                        update(() {
+                          if (removed && autofilled) clearCode();
+                          scanMessage = removed
+                              ? 'Card shortcut removed.'
+                              : 'Could not remove card shortcut.';
+                        });
                       }
                     },
                     child: const Text('Forget card shortcut'),
                   ),
+                ],
                 if (scanMessage != null) Text(scanMessage!),
                 const SizedBox(height: 12),
-                TextField(
+                TextFormField(
                   key: ValueKey((method, codeRevision)),
+                  initialValue: data,
                   obscureText: true,
                   autocorrect: false,
                   enableSuggestions: false,
@@ -175,8 +200,9 @@ Future<CardLoginInput?> showCardLoginDialog(
                     ),
                     onChanged: (value) {
                       serial = value;
-                      if (scanMessage != null || scanned) {
+                      if (scanMessage != null || scanned || autofilled) {
                         update(() {
+                          if (autofilled) clearCode();
                           scanMessage = null;
                           scanned = remember = false;
                         });

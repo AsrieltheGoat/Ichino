@@ -51,6 +51,8 @@ On Android, enable NFC, open a card dialog and tap **Scan NFC card**. Hold the c
 
 **Android Banapass shortcut:** On a private phone, scan your card, enter the printed code and check **Remember this card** before logging in. After a successful login or preview, open Banapass and choose **Scan to log in** on subsequent visits. Select **Preview mode** before scanning for a read-only preview. A matching scan submits immediately. The reader is only active during the scan prompt.
 
+Choose **Scan to autofill** to fill the UID and masked access code without submitting. The code comes from the saved account after a matching scan. Editing the UID or forgetting the shortcut clears the autofilled code.
+
 One shortcut is stored at a time. It matches the scanned UID, current account and connection settings. **Forget card shortcut** removes the matching fingerprint. It does not clear the account settings. A UID can be copied, so keep your phone locked when unattended.
 
 All three methods support **Preview mode**. Card lookup requires a compatible game server that accepts access-code login. The raw reader data and serial are not saved. The app stores the access code and connection settings locally, and exported settings include the server key. Treat these files and clipboard contents as sensitive.
