@@ -82,117 +82,26 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  windows:
-    name: Windows x64
-    needs: checks
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build Windows release
-        run: flutter build windows --release
-
-      - name: Package release folder
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $releaseDir = 'build\windows\x64\runner\Release'
-          if (-not (Test-Path -LiteralPath $releaseDir)) {
-            throw "Missing build output: $releaseDir"
-          }
-          Compress-Archive -Path "$releaseDir\*" -DestinationPath 'ichino-windows-x64.zip' -Force
-
-      - name: Upload Windows zip
-        uses: actions/upload-artifact@v4
-        with:
-          name: ichino-windows-x64
-          path: ichino-windows-x64.zip
-          if-no-files-found: error
-          retention-days: 14
-
-  linux:
-    name: Linux x64
-    needs: checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install Linux build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build Linux release
-        run: flutter build linux --release
-
-      - name: Package bundle
-        run: |
-          set -euo pipefail
-          test -d build/linux/x64/release/bundle
-          tar -czf "$GITHUB_WORKSPACE/ichino-linux-x64.tar.gz" \
-            -C build/linux/x64/release bundle
-
-      - name: Upload Linux archive
-        uses: actions/upload-artifact@v4
-        with:
-          name: ichino-linux-x64
-          path: ichino-linux-x64.tar.gz
-          if-no-files-found: error
-          retention-days: 14
-
   release:
     name: GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [android, windows, linux]
+    needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - name: Download build artifacts
+      - name: Download Android APK
         uses: actions/download-artifact@v4
         with:
-          path: artifacts
-
-      - name: Prepare release files
-        run: |
-          set -euo pipefail
-          mkdir -p release
-          find artifacts -maxdepth 2 -type f -print0 | while IFS= read -r -d '' file; do
-            cp "$file" "release/$(basename "$file")"
-          done
-          ls -lh release
+          name: ichino-android-apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: Ichino ${{ github.ref_name }}
           generate_release_notes: true
-          files: release/*
+          files: ichino-android.apk
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

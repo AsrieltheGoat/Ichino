@@ -48,7 +48,7 @@ class AimeLoginClient {
     : _http = _resolveHttpClient(httpClient),
       endpoint = endpoint ?? defaultEndpoint;
 
-  /// Defaults to [AimedbTransport] (WinHTTP on Windows, certificate chain completion elsewhere).
+  /// Defaults to [AimedbTransport] with certificate chain completion.
   /// Tests can inject a MockClient via `http.runWithClient`.
   static http.Client? _resolveHttpClient(http.Client? provided) {
     if (provided != null) return provided;
@@ -164,7 +164,6 @@ class AimeLoginClient {
     late final http.Response response;
     try {
       // aimedb rejects requests with a Content-Type header.
-      // AimedbTransport defaults to WinHTTP on Windows because of TLS fingerprint filtering.
       response = await _post(
         endpoint,
         headers: const <String, String>{

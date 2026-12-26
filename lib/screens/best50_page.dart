@@ -10,7 +10,6 @@ import '../models/query_song.dart';
 import '../state/app_controller.dart';
 import '../widgets/best50_board.dart';
 import '../widgets/ichino_widgets.dart';
-import '../widgets/window_frame.dart';
 
 class Best50Page extends StatefulWidget {
   const Best50Page({super.key, required this.controller});
@@ -117,9 +116,6 @@ class _Best50PageState extends State<Best50Page> {
       return 'No B50 scores yet';
     }
 
-    // 宽窗口的拖动区覆盖整行，窄窗口只需避开右侧窗口按钮。
-    final dragBar =
-        kCustomWindowFrame && MediaQuery.sizeOf(context).width >= 1040;
     final toolbar = AppBar(
       primary: false,
       title: const Text('B50'),
@@ -139,17 +135,12 @@ class _Best50PageState extends State<Best50Page> {
                 : null,
             icon: const IchinoIcon(Icons.cloud_download_rounded),
           ),
-        SizedBox(
-          width: kCustomWindowFrame && !dragBar
-              ? kInlineChromeReservedWidth
-              : 8,
-        ),
+        const SizedBox(width: 8),
       ],
     );
 
     return Scaffold(
       body: SafeArea(
-        minimum: EdgeInsets.only(top: dragBar ? kInlineChromeInset : 0),
         child: Column(
           children: [
             SizedBox(height: kToolbarHeight, child: toolbar),

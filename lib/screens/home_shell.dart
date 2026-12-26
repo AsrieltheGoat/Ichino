@@ -18,7 +18,6 @@ import 'stats_page.dart';
 import 'tickets_page.dart';
 import '../widgets/ichino_widgets.dart';
 import '../widgets/pickers.dart';
-import '../widgets/window_frame.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.controller});
@@ -80,9 +79,8 @@ class _HomeShellState extends State<HomeShell> {
     final theme = Theme.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final desktop = constraints.maxWidth >= 1040;
-        if (desktop) {
-          return _buildDesktop(context, theme);
+        if (constraints.maxWidth >= 1040) {
+          return _buildWide(context, theme);
         }
         return _buildMobile(context, theme);
       },
@@ -115,7 +113,7 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  Widget _buildDesktop(BuildContext context, ThemeData theme) {
+  Widget _buildWide(BuildContext context, ThemeData theme) {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
@@ -138,10 +136,7 @@ class _HomeShellState extends State<HomeShell> {
                   ),
                   Positioned(
                     top: 18,
-                    // Reserve space for the minimize, maximize and close buttons at the top right.
-                    right: kCustomWindowFrame
-                        ? kInlineChromeReservedWidth + 12
-                        : 24,
+                    right: 24,
                     child: AnimatedBuilder(
                       animation: controller,
                       builder: (context, _) {
@@ -254,8 +249,6 @@ class _HomeShellState extends State<HomeShell> {
             ),
           ),
           const SizedBox(width: 6),
-          if (kCustomWindowFrame)
-            const SizedBox(width: kInlineChromeReservedWidth),
         ],
       ),
       body: Stack(

@@ -141,7 +141,7 @@ void main() {
   });
 
   test('Monet system accent is not exposed on non-Android platforms', () async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    debugDefaultTargetPlatformOverride = TargetPlatform.fuchsia;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     expect(await IchinoTheme.systemAccentColor(), isNull);
   });

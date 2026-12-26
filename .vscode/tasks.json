@@ -29,23 +29,21 @@
       "problemMatcher": []
     },
     {
-      "label": "flutter run (Windows)",
+      "label": "Build Android debug APK",
       "type": "shell",
-      "command": "flutter run -d windows",
+      "command": "flutter build apk --debug",
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "isBackground": true,
       "problemMatcher": []
     },
     {
-      "label": "flutter run (Windows profile · smoother performance)",
+      "label": "Build Android release APK",
       "type": "shell",
-      "command": "flutter run -d windows --profile",
+      "command": "flutter build apk --release",
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "isBackground": true,
       "problemMatcher": []
     }
   ]

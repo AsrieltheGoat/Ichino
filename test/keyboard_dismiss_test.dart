@@ -74,9 +74,6 @@ void main() {
       expect(field.controller.text, '12345');
       expect(field.focusNode.hasFocus, isTrue);
     },
-    variant: const TargetPlatformVariant({
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-    }),
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
   );
 }

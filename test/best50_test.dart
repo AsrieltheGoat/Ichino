@@ -175,7 +175,7 @@ void main() {
   );
 
   testWidgets(
-    'full board adapts to mobile and desktop even if the catalog fails',
+    'full board adapts to phone and tablet widths even if the catalog fails',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(320, 650);

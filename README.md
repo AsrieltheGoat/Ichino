@@ -1,16 +1,15 @@
 # Ichino 2.0.0
 
-Ichino is a Flutter app for managing account data, tickets, collectibles and local resources on Windows, macOS, Linux, Android and iOS.
+Ichino is an Android app for managing account data, tickets, collectibles and local resources.
 
 - Version: **2.0.0+20000**
 - Design: **Google Era** by default. Switch to **MiuiX** in Settings. Both styles support light and dark themes and custom colors.
-- Supported platforms: Windows 10+, macOS, Linux, Android and iOS (Flutter)
+- Supported platform: Android phones and tablets (Flutter)
 
 ## Features
 
 | Feature | Description |
 | --- | --- |
-| Custom window frame | On Windows, macOS and Linux, `window_manager` hides the system title bar. Floating controls in the upper right minimize, maximize and close the window. Drag anywhere along the top to move the window or double-click to maximize it. |
 | Account sidebar | After login, the sidebar shows your icon, username and online status. Full-width ASCII characters in usernames automatically convert to half-width. |
 | Connection settings | Edit server and connection details in Settings. Changes save automatically. |
 | Themes | Choose Google Era or MiuiX, follow the system theme or select light or dark mode, and customize the theme color. Android devices with Monet can use system colors. |
@@ -81,29 +80,20 @@ test/                         Automated tests
 
 ## Build
 
-```powershell
+Use Flutter 3.47.9, Java 17 and the Android SDK to match CI.
+
+```sh
 flutter pub get
 flutter test
-flutter build windows --release
-flutter build macos --release    # Requires macOS and Xcode
-flutter build linux --release    # Requires the Linux GTK toolchain
-flutter build apk --release      # Requires the Android SDK
-flutter build ios --release --no-codesign   # Requires macOS and Xcode
+flutter build apk --release
 ```
 
-Windows executable: `build\windows\x64\runner\Release\ichino.exe`
-
-Distribution archive: `dist\Ichino-2.0.0-windows-x64.zip`
-
-Source archive: `dist\Ichino-2.0.0-source.zip`
+APK: `build/app/outputs/flutter-apk/app-release.apk`
 
 ### GitHub Actions
 
 The workflow is defined in [.github/workflows/build.yml](.github/workflows/build.yml).
 
-- Pushes to `main` or `master`, pull requests and manual `workflow_dispatch` runs trigger `flutter analyze`, `flutter test` and release builds for Android, Windows and Linux. The workflow uploads the builds as artifacts.
-- Pushing a `v*` tag creates a GitHub Release after all builds pass, with these files attached:
-  - `ichino-android.apk`
-  - `ichino-windows-x64.zip`
-  - `ichino-linux-x64.tar.gz`
-- Android, Windows and Linux release builds lack production signing. Configure signing secrets for each platform before public distribution.
+- Pushes to `main` or `master`, pull requests and manual runs analyze and test the app, then upload the `ichino-android-apk` artifact for 14 days.
+- Pushing a `v*` tag publishes `ichino-android.apk` as a GitHub Release after the Android build passes.
+- Release builds currently use a debug signing key. Configure production signing before public distribution.

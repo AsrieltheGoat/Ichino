@@ -4,7 +4,6 @@ import 'package:flutter_miuix/miuix.dart';
 import '../state/app_controller.dart';
 import '../theme/ichino_theme.dart';
 import 'ichino_icon.dart';
-import 'window_frame.dart';
 
 export 'ichino_icon.dart';
 
@@ -39,8 +38,6 @@ class PageFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final customChrome =
-        kCustomWindowFrame && MediaQuery.sizeOf(context).width >= 1040;
     final era = IchinoUiStyleScope.isGoogleEra(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -48,7 +45,7 @@ class PageFrame extends StatelessWidget {
         final horizontal = era
             ? (compact ? 14.0 : 24.0)
             : (compact ? 20.0 : 36.0);
-        final top = compact ? 16.0 : (customChrome ? kInlineChromeInset : 24.0);
+        final top = compact ? 16.0 : 24.0;
         final page = SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(horizontal, top, horizontal, 56),
           child: Center(

@@ -7,14 +7,11 @@ import 'screens/home_shell.dart';
 import 'state/app_controller.dart';
 import 'theme/ichino_theme.dart';
 import 'widgets/keyboard_dismiss.dart';
-import 'widgets/window_frame.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final frame = initWindowFrame();
   final controller = AppController();
   await controller.init();
-  await frame;
   runApp(IchinoApp(controller: controller));
 }
 
@@ -155,7 +152,7 @@ class _IchinoAppState extends State<IchinoApp> {
               seedColor: seedColor,
             ),
             child: KeyboardDismissOnTap(
-              child: WindowFrame(child: child ?? const SizedBox.shrink()),
+              child: child ?? const SizedBox.shrink(),
             ),
           ),
         );

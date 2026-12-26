@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Ichino (Windows debug)",
+      "name": "Ichino (Android debug)",
       "cwd": "${workspaceFolder}",
       "request": "launch",
       "type": "dart",
@@ -10,7 +10,7 @@
       "flutterMode": "debug"
     },
     {
-      "name": "Ichino (Windows profile · smoother performance)",
+      "name": "Ichino (Android profile)",
       "cwd": "${workspaceFolder}",
       "request": "launch",
       "type": "dart",
